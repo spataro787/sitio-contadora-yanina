@@ -1,4 +1,5 @@
 import cors from 'cors'
+import cookieParser from 'cookie-parser'
 import express from 'express'
 import helmet from 'helmet'
 import { env } from './config/env.js'
@@ -24,11 +25,13 @@ app.use(cors({
     callback(new ApiError(403, 'El origen no está autorizado por CORS.', 'CORS_ORIGIN_DENIED'))
   },
   methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'X-CSRF-Protection'],
+  credentials: true,
   maxAge: 600,
 }))
 app.use('/api', apiRateLimit)
 app.use(express.json({ limit: '20kb', strict: true }))
+app.use(cookieParser())
 
 app.get('/health', (_request, response) => {
   response.status(200).json({ data: { status: 'ok' } })

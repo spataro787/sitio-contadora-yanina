@@ -1,7 +1,7 @@
 import argon2 from 'argon2'
 import jwt from 'jsonwebtoken'
 import { env } from '../config/env.js'
-import { findAdminByEmail } from '../repositories/adminUsersRepository.js'
+import { findAdminByEmail, findAdminById } from '../repositories/adminUsersRepository.js'
 import { ApiError } from '../utils/apiError.js'
 
 export async function authenticateAdmin(email: string, password: string) {
@@ -22,7 +22,17 @@ export async function authenticateAdmin(email: string, password: string) {
     audience: 'yanina-spataro-admin',
   })
 
-  return { token, tokenType: 'Bearer' as const, expiresIn: 28_800 }
+  return {
+    token,
+    expiresIn: 28_800,
+    admin: { id: admin.id, name: admin.name, email: admin.email },
+  }
+}
+
+export async function getAdminSession(adminId: string) {
+  const admin = await findAdminById(adminId)
+  if (!admin) throw new ApiError(401, 'La sesión ya no es válida.', 'INVALID_SESSION')
+  return { admin }
 }
 
 async function verifyDummyPassword(password: string) {

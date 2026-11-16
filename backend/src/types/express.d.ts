@@ -4,6 +4,7 @@ declare global {
       adminUser?: {
         id: string
         role: 'admin'
+        expiresAt: number
       }
     }
   }

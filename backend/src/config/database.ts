@@ -3,8 +3,20 @@ import { env } from './env.js'
 
 const { Pool } = pg
 
+function getDatabaseUrl() {
+  if (env.NODE_ENV === 'test') {
+    throw new Error('El pool PostgreSQL normal está deshabilitado en NODE_ENV=test.')
+  }
+
+  const databaseUrl = env.DATABASE_URL
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL es obligatoria fuera del entorno de testing.')
+  }
+  return databaseUrl
+}
+
 export const pool = new Pool({
-  connectionString: env.DATABASE_URL,
+  connectionString: getDatabaseUrl(),
   max: 10,
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 30_000,

@@ -54,6 +54,7 @@ TRUST_PROXY_HOPS=0
 
 Generá un secreto con un administrador de contraseñas o con un generador criptográfico confiable. La configuración admite una lista de orígenes frontend separada por comas. `.env` está excluido por `backend/.gitignore`.
 `TRUST_PROXY_HOPS` vale `0` por defecto. Sólo cambialo al número exacto de proxies inversos confiables delante del servidor; no confíes en cabeceras reenviadas directamente desde clientes.
+`NODE_ENV` es obligatorio. Configurá explícitamente `NODE_ENV=production` en el entorno de despliegue; así las cookies administrativas se marcan `Secure`. Configurá HTTPS en el proxy perimetral y no expongas la API por HTTP.
 
 ## Base de datos y migraciones
 
@@ -90,7 +91,20 @@ npm start
 
 ## Administradores
 
-No existe una ruta de alta pública. Antes de usar el panel, creá el primer usuario administrativo mediante un proceso interno autorizado: generá un hash Argon2id con la biblioteca `argon2` y cargá `email` normalizado y `password_hash` en `admin_users` mediante una conexión administrativa segura. Nunca almacenes la contraseña en SQL, en seeds versionados o en el código. Concedé a la cuenta de ejecución de la API sólo los permisos necesarios para sus tablas; separá las credenciales de migración/administración.
+No existe una ruta de alta pública. Para crear una cuenta desde una terminal interactiva, primero asegurate de que `DATABASE_URL` apunta a la base correcta y ejecutá las migraciones pendientes. La migración `002_admin_name.sql` agrega un nombre opcional, dejando intactos los administradores existentes.
+
+Desde `backend/`, ejecutá:
+
+```bash
+npm run db:migrate
+npm run admin:create
+```
+
+El comando solicita nombre y email y pide dos veces la contraseña sin mostrarla. La contraseña debe tener al menos 12 caracteres e incluir minúscula, mayúscula, número y símbolo; se guarda únicamente su hash Argon2id. El email se normaliza a minúsculas y la restricción única de PostgreSQL, junto con `ON CONFLICT DO NOTHING`, evita duplicados incluso ante ejecuciones concurrentes. Si la cuenta ya existe, el comando informa el conflicto sin modificarla. No se imprimen contraseñas ni hashes.
+
+El comando usa una sentencia parametrizada y cierra el pool de PostgreSQL tanto al finalizar como si se produce un error. Requiere una terminal interactiva. No crea una ruta ni un registro público de administradores. La tabla `admin_users` identifica a las cuentas administrativas; al iniciar sesión, la aplicación asigna el rol `admin` al JWT.
+
+Ejecutá el comando solo contra la base prevista y desde un entorno confiable. No guardes contraseñas en archivos SQL, seeds versionados ni en el código. Concedé a la cuenta de ejecución de la API sólo los permisos necesarios para sus tablas; separá las credenciales de migración/administración.
 
 El inicio de sesión devuelve un token Bearer firmado, válido por 8 horas. El cliente del futuro panel debe almacenarlo y transmitirlo por HTTPS; esta API no crea sesiones de navegador ni cookies.
 

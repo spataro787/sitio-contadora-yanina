@@ -2,8 +2,8 @@ import { app } from './app.js'
 import { env } from './config/env.js'
 import { pool } from './config/database.js'
 
-const server = app.listen(env.PORT, () => {
-  console.info(`API disponible en http://localhost:${env.PORT}`)
+const server = app.listen(env.PORT, '0.0.0.0', () => {
+  console.info(`API disponible en el puerto ${env.PORT}`)
 })
 
 async function shutdown(signal: string) {

@@ -4,7 +4,6 @@ professional: {
   shortName: 'Yanina',
   title: 'Contadora Pública',
   license: 'Matrícula 10-18801-5 · CPCE Córdoba',
-  photo: '',
   email: '',
   photo: '/imagen/Yanina.jpg',
   phone: '351 763 1423',
