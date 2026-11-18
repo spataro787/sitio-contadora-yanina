@@ -3,7 +3,7 @@ import { siteConfig } from '../data/siteConfig'
 
 export function Footer() {
   return (
-    <footer className="bg-[#433d36] py-10 text-white/75">
+    <footer className="bg-brand py-10 text-white/75">
       <div className="container-shell flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <a href="#inicio" className="font-display text-lg text-white">{siteConfig.professional.name}</a>

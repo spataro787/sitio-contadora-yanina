@@ -53,6 +53,11 @@ export async function clearTestData() {
   await withVerifiedTestDatabase(async (client) => {
     await client.query('BEGIN')
     try {
+      await client.query('DELETE FROM admin_notifications')
+      await client.query('DELETE FROM calendar_events')
+      await client.query('DELETE FROM tax_obligation_period_history')
+      await client.query('DELETE FROM tax_obligation_periods')
+      await client.query('DELETE FROM tax_obligations')
       await client.query('DELETE FROM inquiry_notes')
       await client.query('DELETE FROM inquiries')
       await client.query('DELETE FROM clients')

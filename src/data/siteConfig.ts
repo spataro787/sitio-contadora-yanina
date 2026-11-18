@@ -38,18 +38,7 @@ professional: {
     { title: 'Ingresos Brutos', description: 'Orientación y liquidación según tu actividad y jurisdicción.', icon: 'landmark' },
     { title: 'Impuesto a las Ganancias', description: 'Análisis y preparación de declaraciones para personas y negocios.', icon: 'percent' },
     { title: 'Liquidación de sueldos', description: 'Gestión de liquidaciones y obligaciones laborales periódicas.', icon: 'users' },
-    { title: 'Emprendedores', description: 'Acompañamiento para ordenar números y dar los primeros pasos formales.', icon: 'lightbulb' },
-    { title: 'Empresas y comercios', description: 'Asesoramiento contable e impositivo adaptado a la dinámica de tu negocio.', icon: 'briefcase' },
     { title: 'Planificación impositiva', description: 'Organización y análisis para anticipar obligaciones y tomar decisiones.', icon: 'calendar' },
-  ],
-  clients: [
-    'Monotributistas',
-    'Autónomos',
-    'Emprendedores',
-    'Profesionales independientes',
-    'Comercios',
-    'Pequeñas y medianas empresas',
-    'Particulares',
   ],
   benefits: [
     { title: 'Atención personalizada', description: 'Un trato directo, cercano y pensado para tu situación.' },
@@ -65,11 +54,6 @@ professional: {
     { question: '¿Puedo consultar si ya tengo un contador?', answer: 'Sí. Podés pedir una consulta puntual o conversar sobre una segunda opinión con la documentación que tengas disponible.' },
     { question: '¿Qué documentación tengo que enviar?', answer: 'Depende del servicio. Antes de empezar, te indicaré qué documentación es necesaria y cómo compartirla de forma segura.' },
     { question: '¿Cómo solicito una consulta?', answer: 'Podés completar el formulario de contacto o escribirme por WhatsApp. Coordinaremos el mejor canal y horario para conversar.' },
-  ],
-  posts: [
-    { category: 'Monotributo', title: 'Guía para revisar tu situación fiscal', date: '[Fecha de publicación]', excerpt: 'Puntos importantes para mantener tus datos y obligaciones bajo control.' },
-    { category: 'Emprendedores', title: 'Ordená las cuentas de tu proyecto', date: '[Fecha de publicación]', excerpt: 'Algunos hábitos simples para separar y entender las finanzas del negocio.' },
-    { category: 'Novedades', title: 'Información tributaria para tener en cuenta', date: '[Fecha de publicación]', excerpt: 'Espacio para compartir actualizaciones y recordatorios relevantes.' },
   ],
 } as const
 

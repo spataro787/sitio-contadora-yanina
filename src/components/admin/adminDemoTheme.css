@@ -1,0 +1,297 @@
+.demo-admin-shell {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-items: stretch;
+  overflow-x: clip;
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+.demo-admin-shell > .admin-sidebar {
+  position: sticky;
+  z-index: 31;
+  top: 0;
+  display: flex;
+  width: 252px;
+  height: 100vh;
+  height: 100dvh;
+  flex: 0 0 252px;
+  flex-direction: column;
+  align-self: flex-start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: 22px 12px 16px;
+}
+
+.demo-admin-shell .admin-sidebar-brand {
+  flex: 0 0 auto;
+  padding: 0 6px 20px;
+}
+
+.demo-admin-shell .admin-sidebar-brand strong,
+.demo-admin-shell .admin-sidebar-user strong {
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .admin-sidebar-brand small,
+.demo-admin-shell .admin-sidebar-user small {
+  color: var(--color-muted);
+}
+
+.demo-admin-shell .admin-sidebar-nav {
+  display: block;
+  min-height: 0;
+}
+
+.demo-admin-shell .demo-nav-group {
+  margin: 0 0 12px;
+}
+
+.demo-admin-shell .demo-nav-group-title {
+  display: block;
+  padding: 10px 11px 6px;
+  color: var(--color-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.demo-admin-shell .admin-nav-link {
+  min-height: 39px;
+  margin: 2px 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.demo-admin-shell .admin-nav-link:hover,
+.demo-admin-shell .admin-nav-link.is-active {
+  border-color: var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .admin-nav-link.is-active svg,
+.demo-admin-shell .admin-dashboard-mark,
+.demo-admin-shell .demo-page-heading h1,
+.demo-admin-shell .demo-empty-panel h2,
+.demo-admin-shell .demo-form-modal h2 {
+  color: var(--color-champagne);
+}
+
+.demo-admin-shell .admin-dashboard-mark,
+.demo-admin-shell .admin-user-avatar {
+  flex: 0 0 auto;
+  border-color: var(--color-border);
+  background: var(--color-surface-alt);
+}
+
+.demo-admin-shell .admin-sidebar-bottom {
+  position: sticky;
+  bottom: -16px;
+  z-index: 1;
+  flex: 0 0 auto;
+  margin-top: auto;
+  background: var(--color-surface);
+  padding-bottom: 4px;
+}
+
+.demo-admin-shell .admin-sidebar-logout {
+  color: var(--color-muted);
+}
+
+.demo-admin-shell .admin-main {
+  display: flex;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex: 1 1 0%;
+  flex-direction: column;
+  background: var(--color-cream);
+}
+
+.demo-admin-shell .admin-topbar {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: 10px clamp(18px, 3vw, 36px);
+}
+
+.demo-admin-shell .admin-breadcrumb {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-admin-shell .admin-breadcrumb strong {
+  overflow: hidden;
+  color: var(--color-ink);
+  text-overflow: ellipsis;
+}
+
+.demo-admin-shell .admin-topbar-actions {
+  display: flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.demo-local-indicator {
+  color: var(--color-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.demo-admin-shell .admin-content {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  flex: 1 0 auto;
+  margin: 0;
+  padding: clamp(22px, 3vw, 38px) clamp(18px, 3vw, 40px) 48px;
+}
+
+.demo-admin-shell .admin-eyebrow {
+  margin: 0;
+  color: var(--color-champagne);
+}
+
+.demo-admin-shell .demo-page-heading p:not(.admin-eyebrow),
+.demo-admin-shell .demo-empty-panel p,
+.demo-admin-shell .demo-form-modal > p {
+  color: var(--color-muted);
+}
+
+.demo-admin-shell .demo-safety-banner,
+.demo-admin-shell .demo-pending-note,
+.demo-admin-shell .demo-inline-notice {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .demo-empty-panel,
+.demo-admin-shell .demo-form-modal {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .demo-form-label {
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .demo-form-label input,
+.demo-admin-shell .demo-form-label textarea,
+.demo-admin-shell .demo-form-label select {
+  border-color: var(--color-border);
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+@media (max-width: 900px) {
+  .demo-admin-shell > .admin-sidebar {
+    position: fixed;
+    z-index: 31;
+    left: 0;
+    width: min(292px, calc(100vw - 48px));
+    flex-basis: auto;
+    box-shadow: 12px 0 30px rgb(7 34 27 / 18%);
+    transform: translateX(-105%);
+    transition: transform .22s ease;
+  }
+
+  .demo-admin-shell > .admin-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .demo-admin-shell > .admin-sidebar-scrim {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgb(7 20 17 / 55%);
+  }
+
+  .demo-admin-shell .admin-main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .demo-admin-shell .admin-mobile-menu {
+    display: inline-grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .demo-admin-shell .admin-topbar {
+    justify-content: flex-start;
+  }
+
+  .demo-admin-shell .admin-topbar-actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .demo-admin-shell .admin-topbar {
+    min-height: 58px;
+    gap: 9px;
+    padding-inline: 12px;
+  }
+
+  .demo-admin-shell .admin-breadcrumb {
+    flex: 1;
+    font-size: 10px;
+  }
+
+  .demo-admin-shell .admin-topbar-actions {
+    gap: 8px;
+  }
+
+  .demo-local-indicator {
+    display: none;
+  }
+
+  .demo-admin-shell .admin-content {
+    padding: 20px 14px 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-admin-shell > .admin-sidebar {
+    transition-duration: .01ms;
+  }
+}

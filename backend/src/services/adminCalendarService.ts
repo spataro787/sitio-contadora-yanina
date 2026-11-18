@@ -1,0 +1,75 @@
+import {
+  createCalendarEvent as insertCalendarEvent,
+  deleteCalendarEvent as deleteCalendarEventRecord,
+  findCalendarEvent,
+  listCalendarClientOptions,
+  listCalendarEvents as selectCalendarEvents,
+  listDueAdminNotifications,
+  markAdminNotificationRead,
+  updateCalendarEvent as updateCalendarEventRecord,
+} from '../repositories/adminCalendarRepository.js'
+import {
+  createCalendarEventSchema,
+  normalizeCalendarEventInput,
+  type CalendarEventPatch,
+} from '../schemas/adminCalendarSchemas.js'
+
+export async function getCalendarEvents(adminUserId: string, from: string, to: string) {
+  await listDueAdminNotifications(adminUserId)
+  return selectCalendarEvents(from, to)
+}
+
+export async function createCalendarEvent(
+  input: ReturnType<typeof normalizeCalendarEventInput>,
+  adminUserId: string,
+) {
+  return insertCalendarEvent(input, adminUserId)
+}
+
+export async function editCalendarEvent(id: string, patch: CalendarEventPatch) {
+  const current = await findCalendarEvent(id)
+  if (!current) return null
+
+  const merged = createCalendarEventSchema.parse({
+    title: patch.title ?? current.title,
+    description: patch.description ?? current.description,
+    eventType: patch.eventType ?? current.eventType,
+    startsAt: toIsoString(current.startsAt, patch.startsAt),
+    endsAt: patch.endsAt === undefined
+      ? current.endsAt === null ? null : toIsoString(current.endsAt)
+      : patch.endsAt,
+    allDay: patch.allDay ?? current.allDay,
+    status: patch.status ?? current.status,
+    clientId: patch.clientId === undefined ? current.clientId : patch.clientId,
+    reminderType: patch.reminderType ?? current.reminderType,
+    customReminderAt: patch.customReminderAt === undefined
+      ? current.customReminderAt === null ? null : toIsoString(current.customReminderAt)
+      : patch.customReminderAt,
+    taxType: patch.taxType === undefined ? current.taxType : patch.taxType,
+    taxAgency: patch.taxAgency === undefined ? current.taxAgency : patch.taxAgency,
+    taxPeriod: patch.taxPeriod === undefined ? current.taxPeriod : patch.taxPeriod,
+  })
+
+  return updateCalendarEventRecord(id, normalizeCalendarEventInput(merged))
+}
+
+export async function removeCalendarEvent(id: string) {
+  return deleteCalendarEventRecord(id)
+}
+
+export async function getCalendarClientOptions() {
+  return listCalendarClientOptions()
+}
+
+export async function getAdminNotifications(adminUserId: string) {
+  return listDueAdminNotifications(adminUserId)
+}
+
+export async function readAdminNotification(id: string, adminUserId: string) {
+  return markAdminNotificationRead(id, adminUserId)
+}
+
+function toIsoString(value: Date | string, override?: string) {
+  if (override !== undefined) return override
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString()
+}

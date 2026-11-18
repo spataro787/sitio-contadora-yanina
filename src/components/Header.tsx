@@ -2,12 +2,12 @@
 import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { siteConfig } from '../data/siteConfig'
+import { ThemeToggle } from './ThemeToggle'
 
 const links = [
   ['Sobre mí', '#sobre-mi'],
   ['Servicios', '#servicios'],
   ['Preguntas frecuentes', '#faq'],
-  ['Novedades', '#novedades'],
   ['Contacto', '#contacto'],
 ]
 
@@ -17,7 +17,7 @@ export function Header() {
   const closeMenu = () => setMenuOpen(false)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ink/10 bg-cream/95 backdrop-blur-md">
+    <header className="site-header sticky top-0 z-40 border-b border-ink/10 bg-cream/95 backdrop-blur-md">
       <div className="container-shell flex h-[76px] items-center justify-between">
 
         {/* Identidad profesional */}
@@ -63,26 +63,30 @@ export function Header() {
           >
             Solicitar asesoramiento
           </a>
+          <ThemeToggle />
         </nav>
 
         {/* Botón menú móvil */}
-        <button
-          type="button"
-          className="rounded-full p-2 text-ink transition-colors hover:bg-beige md:hidden"
-          aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-navigation"
-          onClick={() => setMenuOpen((previous) => !previous)}
-        >
-          {menuOpen ? <X size={21} /> : <Menu size={21} />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            className="rounded-full p-2 text-ink transition-colors hover:bg-beige"
+            aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((previous) => !previous)}
+          >
+            {menuOpen ? <X size={21} /> : <Menu size={21} />}
+          </button>
+        </div>
       </div>
 
       {/* Navegación móvil */}
       {menuOpen && (
         <nav
           id="mobile-navigation"
-          className="border-t border-ink/10 bg-cream px-6 py-4 md:hidden"
+          className="mobile-navigation border-t border-ink/10 bg-cream px-6 py-4 md:hidden"
           aria-label="Navegación móvil"
         >
           {links.map(([label, href]) => (

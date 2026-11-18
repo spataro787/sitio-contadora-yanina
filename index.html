@@ -3,17 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f8f6f1" />
+    <meta name="theme-color" content="#101B19" />
     <meta
       name="description"
-      content="Asesoramiento contable e impositivo personalizado para profesionales, emprendedores, comercios y pequeñas empresas."
+      content="Atención contable integral para personas y empresas. Asesoramiento contable e impositivo personalizado."
     />
     <meta property="og:title" content="Contadora independiente | Asesoramiento profesional" />
     <meta
       property="og:description"
-      content="Un espacio de confianza para ordenar tus obligaciones y tomar decisiones con claridad."
+      content="Asesoramiento contable profesional, claro y personalizado para personas y empresas."
     />
     <title>Contadora independiente | Asesoramiento contable e impositivo</title>
+    <script>
+      try {
+        const theme = localStorage.getItem('yanina-spataro-theme')
+        document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
+      } catch {
+        document.documentElement.dataset.theme = 'dark'
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

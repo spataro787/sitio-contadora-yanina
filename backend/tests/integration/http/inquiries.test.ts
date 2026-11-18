@@ -36,6 +36,28 @@ vi.mock('../../../src/repositories/clientsRepository.js', () => ({
   findClientById: vi.fn(),
 }))
 
+vi.mock('../../../src/repositories/adminTaxObligationsRepository.js', () => ({
+  listClientTaxObligations: vi.fn(),
+  listTaxObligationPeriods: vi.fn(),
+  findClientTaxObligation: vi.fn(),
+  createClientTaxObligations: vi.fn(),
+  createTaxObligationPeriod: vi.fn(),
+  findTaxObligationPeriod: vi.fn(),
+  updateTaxObligationPeriod: vi.fn(),
+  listTaxObligationPeriodHistory: vi.fn(),
+}))
+
+vi.mock('../../../src/repositories/adminCalendarRepository.js', () => ({
+  listCalendarEvents: vi.fn(),
+  findCalendarEvent: vi.fn(),
+  createCalendarEvent: vi.fn(),
+  updateCalendarEvent: vi.fn(),
+  deleteCalendarEvent: vi.fn(),
+  listCalendarClientOptions: vi.fn(),
+  listDueAdminNotifications: vi.fn(),
+  markAdminNotificationRead: vi.fn(),
+}))
+
 import { app } from '../../../src/app.js'
 import { ADMIN_SESSION_COOKIE } from '../../../src/config/authCookie.js'
 import { env } from '../../../src/config/env.js'

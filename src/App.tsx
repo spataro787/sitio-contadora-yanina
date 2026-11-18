@@ -2,9 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { About } from './components/About'
 import { Analytics } from './components/Analytics'
-import { Blog } from './components/Blog'
 import { Chatbot } from './components/Chatbot'
-import { Clients } from './components/Clients'
 import { Contact } from './components/Contact'
 import { FAQ } from './components/FAQ'
 import { Footer } from './components/Footer'
@@ -18,6 +16,9 @@ import { AdminServices } from './components/admin/AdminServices'
 import { AdminLogin } from './components/admin/AdminLogin'
 import { ProtectedRoute } from './components/admin/ProtectedRoute'
 import { AdminInquiries } from './components/admin/AdminInquiries'
+import { AdminCalendar } from './components/admin/AdminCalendar'
+import { AdminDemoPanel } from './components/admin/AdminDemoPanel'
+import { AdminClients } from './components/admin/AdminClients'
 import { siteConfig } from './data/siteConfig'
 
 function PublicSite() {
@@ -29,10 +30,8 @@ function PublicSite() {
         <Hero />
         <About />
         <Services />
-        <Clients />
         <WhyChooseMe />
         <FAQ />
-        <Blog />
         <Contact />
       </main>
       <Footer />
@@ -55,15 +54,24 @@ function ProtectedAdminLayout() {
   )
 }
 
+function LocalDemoRoute() {
+  const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  if (!import.meta.env.DEV || !isLocalHost) return <Navigate to="/admin/login" replace />
+  return <AdminDemoPanel />
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<PublicSite />} />
       <Route path="/admin/login" element={<LoginRoute />} />
+      <Route path="/admin/demo/*" element={<LocalDemoRoute />} />
       <Route path="/admin" element={<ProtectedAdminLayout />}>
         <Route index element={<AdminDashboard />} />
         <Route path="inquiries" element={<AdminInquiries />} />
         <Route path="services" element={<AdminServices />} />
+        <Route path="clients" element={<AdminClients />} />
+        <Route path="calendar" element={<AdminCalendar />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

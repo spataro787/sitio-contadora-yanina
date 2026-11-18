@@ -24,7 +24,7 @@ app.use(cors({
     }
     callback(new ApiError(403, 'El origen no está autorizado por CORS.', 'CORS_ORIGIN_DENIED'))
   },
-  methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'X-CSRF-Protection'],
   credentials: true,
   maxAge: 600,

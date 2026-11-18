@@ -79,7 +79,7 @@ export function Contact() {
   }
 
   return (
-    <section id="contacto" className="section-pad bg-[#eee9df]">
+    <section id="contacto" className="section-pad bg-sand">
       <div className="container-shell">
         <div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr]">
           <div>
@@ -104,27 +104,23 @@ export function Contact() {
                 {professional.phone}
               </a>
 
-              <a
-                href={`mailto:${professional.email}`}
-                className="flex items-center gap-4 text-sm text-ink hover:text-gold"
-              >
-                <span className="contact-icon"><Mail size={17} /></span>
-                {professional.email}
-              </a>
+              {professional.email && <a href={`mailto:${professional.email}`} className="flex items-center gap-4 text-sm text-ink hover:text-gold">
+                <span className="contact-icon"><Mail size={17} /></span>{professional.email}
+              </a>}
 
               <div className="flex items-center gap-4 text-sm text-ink">
                 <span className="contact-icon"><MapPin size={17} /></span>
                 {professional.location}
               </div>
 
-              <div className="flex items-center gap-4 text-sm text-ink">
+              {professional.hours && <div className="flex items-center gap-4 text-sm text-ink">
                 <span className="contact-icon"><Clock3 size={17} /></span>
                 {professional.hours}
-              </div>
+              </div>}
             </div>
 
             <div className="mt-7 flex gap-3">
-              <a
+              {professional.instagram && <a
                 className="social-icon"
                 href={`https://instagram.com/${professional.instagram}`}
                 target="_blank"
@@ -132,9 +128,9 @@ export function Contact() {
                 aria-label="Instagram"
               >
                 <Instagram size={17} />
-              </a>
+              </a>}
 
-              <a
+              {professional.linkedin && <a
                 className="social-icon"
                 href={`https://linkedin.com/in/${professional.linkedin}`}
                 target="_blank"
@@ -142,7 +138,7 @@ export function Contact() {
                 aria-label="LinkedIn"
               >
                 <Linkedin size={17} />
-              </a>
+              </a>}
 
               <a
                 className="social-icon"
@@ -160,7 +156,7 @@ export function Contact() {
             onSubmit={handleSubmit}
             className="rounded-3xl border border-white/70 bg-white/75 p-6 shadow-xl shadow-ink/[0.04] sm:p-9"
           >
-            <h3 className="font-display text-2xl text-ink">
+            <h3 className="form-card-title font-display text-2xl">
               Dejá tu consulta
             </h3>
 
@@ -170,7 +166,7 @@ export function Contact() {
 
             <div className="mt-7 grid gap-5 sm:grid-cols-2">
               <label className="form-label">
-                Nombre y apellido
+                Nombre y apellido <span aria-hidden="true">*</span>
                 <input
                   required
                   name="name"
@@ -183,7 +179,7 @@ export function Contact() {
               </label>
 
               <label className="form-label">
-                Correo electrónico
+                Correo electrónico <span aria-hidden="true">*</span>
                 <input
                   required
                   name="email"
@@ -196,7 +192,7 @@ export function Contact() {
               </label>
 
               <label className="form-label sm:col-span-2">
-                Teléfono
+                Teléfono <span aria-hidden="true">*</span>
                 <input
                   required
                   name="phone"
@@ -210,7 +206,7 @@ export function Contact() {
               </label>
 
               <label className="form-label sm:col-span-2">
-                Asunto
+                Asunto <span aria-hidden="true">*</span>
                 <input
                   required
                   name="subject"
@@ -222,7 +218,7 @@ export function Contact() {
               </label>
 
               <label className="form-label sm:col-span-2">
-                ¿En qué puedo ayudarte?
+                ¿En qué puedo ayudarte? <span aria-hidden="true">*</span>
                 <textarea
                   required
                   name="message"
@@ -249,9 +245,7 @@ export function Contact() {
                 role="status"
                 aria-live="polite"
                 className={`mt-4 rounded-lg p-3 text-xs leading-5 ${
-                  success
-                    ? 'bg-green-50 text-green-800'
-                    : 'bg-red-50 text-red-800'
+                  success ? 'form-notice-success' : 'form-notice-error'
                 }`}
               >
                 {notice}
@@ -268,10 +262,10 @@ export function Contact() {
           href={getWhatsAppUrl()}
           target="_blank"
           rel="noreferrer"
-          className="group mt-12 flex flex-col justify-between gap-5 rounded-2xl bg-ink px-7 py-7 text-white sm:flex-row sm:items-center sm:px-10"
+          className="group mt-12 flex flex-col justify-between gap-5 rounded-2xl bg-brand px-7 py-7 text-white sm:flex-row sm:items-center sm:px-10"
         >
           <div>
-            <span className="text-[10px] uppercase tracking-[0.18em] text-[#cdb687]">
+            <span className="text-[10px] uppercase tracking-[0.18em] text-gold">
               ¿Preferís hablar directamente?
             </span>
             <p className="mt-2 font-display text-2xl">

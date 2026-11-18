@@ -45,6 +45,92 @@ export type AdminService = {
   updated_at: string
 }
 
+export type AdminClient = {
+  id: string
+  name: string
+  email: string | null
+  phone: string | null
+  cuit: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type AdminTaxObligationPeriodStatus = 'pending' | 'in_progress' | 'presented'
+
+export type AdminTaxObligationPeriod = {
+  id: string
+  clientId: string
+  obligationId: string
+  obligationName: string
+  frequency: 'monthly' | 'annual'
+  period: string
+  dueDate: string | null
+  presentedOn: string | null
+  status: AdminTaxObligationPeriodStatus
+  observations: string
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type AdminTaxObligation = {
+  id: string
+  clientId: string
+  name: string
+  frequency: 'monthly' | 'annual'
+  fiscalYearEndMonth: number | null
+  createdAt: string
+  updatedAt: string
+  periods: AdminTaxObligationPeriod[]
+}
+
+export type AdminTaxObligationHistory = {
+  id: string
+  periodId: string
+  changedBy: string
+  changedByEmail: string
+  previousValues: Omit<AdminTaxObligationPeriod, 'id' | 'clientId' | 'obligationId' | 'obligationName' | 'frequency' | 'createdBy' | 'createdAt' | 'updatedAt'>
+  newValues: Omit<AdminTaxObligationPeriod, 'id' | 'clientId' | 'obligationId' | 'obligationName' | 'frequency' | 'createdBy' | 'createdAt' | 'updatedAt'>
+  changedAt: string
+}
+
+export type AdminCalendarEvent = {
+  id: string
+  title: string
+  description: string
+  eventType: 'appointment' | 'task' | 'deadline'
+  startsAt: string
+  endsAt: string | null
+  allDay: boolean
+  status: 'pending' | 'completed' | 'cancelled'
+  clientId: string | null
+  clientName: string | null
+  reminderType: 'none' | '24h' | '1h' | 'custom'
+  customReminderAt: string | null
+  taxType: string | null
+  taxAgency: string | null
+  taxPeriod: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type CalendarEventDraft = Omit<
+  AdminCalendarEvent,
+  'id' | 'clientName' | 'createdAt' | 'updatedAt'
+>
+
+export type AdminCalendarClientOption = { id: string; name: string }
+
+export type AdminNotification = {
+  id: string
+  eventId: string
+  eventTitle: string
+  eventType: AdminCalendarEvent['eventType']
+  startsAt: string
+  reminderAt: string
+  createdAt: string
+}
+
 type ApiErrorResponse = {
   error?: {
     code?: string
@@ -153,6 +239,149 @@ export async function getAdminServices(onUnauthorized: () => void) {
   return payload.data
 }
 
+export async function getAdminClients(page: number, limit: number, onUnauthorized: () => void) {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) })
+  const payload = await authorizedRequest(`/api/admin/clients?${query}`, { method: 'GET' }, onUnauthorized)
+  if (
+    !isRecord(payload) ||
+    !Array.isArray(payload.data) ||
+    !payload.data.every(isAdminClient) ||
+    !isRecord(payload.pagination) ||
+    payload.pagination.page !== page ||
+    payload.pagination.limit !== limit
+  ) {
+    throw new ApiClientError('El servidor devolvió una respuesta de clientes no válida.')
+  }
+  return payload.data
+}
+
+export async function createAdminClient(
+  input: { name: string; cuit: string | null; email: string | null; phone: string | null },
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest('/api/admin/clients', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+    body: JSON.stringify(input),
+  }, onUnauthorized)
+  if (!isRecord(payload) || !isAdminClient(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de cliente no válida.')
+  }
+  return payload.data
+}
+
+export async function updateAdminClient(
+  id: string,
+  input: Partial<Pick<AdminClient, 'name' | 'cuit' | 'email' | 'phone'>>,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(`/api/admin/clients/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+    body: JSON.stringify(input),
+  }, onUnauthorized)
+  if (!isRecord(payload) || !isAdminClient(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de cliente no válida.')
+  }
+  return payload.data
+}
+
+export async function getClientTaxObligations(clientId: string, onUnauthorized: () => void) {
+  const payload = await authorizedRequest(
+    `/api/admin/clients/${encodeURIComponent(clientId)}/tax-obligations`,
+    { method: 'GET' },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminTaxObligation)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de obligaciones no válida.')
+  }
+  return payload.data
+}
+
+export async function createClientTaxObligations(
+  clientId: string,
+  obligations: Array<{ name: string; frequency: 'monthly' | 'annual'; fiscalYearEndMonth: number | null }>,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/clients/${encodeURIComponent(clientId)}/tax-obligations`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify({ obligations }),
+    },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminTaxObligationDefinition)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de obligaciones no válida.')
+  }
+  return payload.data
+}
+
+export async function createTaxObligationPeriod(
+  clientId: string,
+  obligationId: string,
+  input: {
+    period: string
+    dueDate: string | null
+    presentedOn: string | null
+    status: AdminTaxObligationPeriodStatus
+    observations: string
+  },
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/clients/${encodeURIComponent(clientId)}/tax-obligations/${encodeURIComponent(obligationId)}/periods`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify(input),
+    },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !isAdminTaxObligationPeriod(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de período no válida.')
+  }
+  return payload.data
+}
+
+export async function updateTaxObligationPeriod(
+  clientId: string,
+  periodId: string,
+  input: Partial<Pick<AdminTaxObligationPeriod, 'period' | 'dueDate' | 'presentedOn' | 'status' | 'observations'>>,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/clients/${encodeURIComponent(clientId)}/tax-obligations/periods/${encodeURIComponent(periodId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify(input),
+    },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !isAdminTaxObligationPeriod(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de período no válida.')
+  }
+  return payload.data
+}
+
+export async function getTaxObligationPeriodHistory(
+  clientId: string,
+  periodId: string,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/clients/${encodeURIComponent(clientId)}/tax-obligations/periods/${encodeURIComponent(periodId)}/history`,
+    { method: 'GET' },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminTaxObligationHistory)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de historial no válida.')
+  }
+  return payload.data
+}
+
 export async function createAdminService(
   input: { name: string; description: string },
   onUnauthorized: () => void,
@@ -193,6 +422,107 @@ export async function setAdminServiceActive(
     onUnauthorized,
   )
   return readServiceResponse(payload)
+}
+
+export async function getCalendarEvents(
+  from: string,
+  to: string,
+  onUnauthorized: () => void,
+) {
+  const query = new URLSearchParams({ from, to })
+  const payload = await authorizedRequest(
+    `/api/admin/calendar/events?${query.toString()}`,
+    { method: 'GET' },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isCalendarEvent)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de agenda no válida.')
+  }
+  return payload.data
+}
+
+export async function getCalendarClientOptions(onUnauthorized: () => void) {
+  const payload = await authorizedRequest(
+    '/api/admin/calendar/clients',
+    { method: 'GET' },
+    onUnauthorized,
+  )
+  if (
+    !isRecord(payload) ||
+    !Array.isArray(payload.data) ||
+    !payload.data.every(isCalendarClientOption)
+  ) {
+    throw new ApiClientError('El servidor devolvió una respuesta de clientes no válida.')
+  }
+  return payload.data
+}
+
+export async function createCalendarEvent(
+  input: CalendarEventDraft,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest('/api/admin/calendar/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+    body: JSON.stringify(input),
+  }, onUnauthorized)
+  return readCalendarEventResponse(payload)
+}
+
+export async function updateCalendarEvent(
+  id: string,
+  input: Partial<CalendarEventDraft>,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/calendar/events/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify(input),
+    },
+    onUnauthorized,
+  )
+  return readCalendarEventResponse(payload)
+}
+
+export async function deleteCalendarEvent(id: string, onUnauthorized: () => void) {
+  await authorizedRequest(
+    `/api/admin/calendar/events/${encodeURIComponent(id)}`,
+    { method: 'DELETE', headers: { [CSRF_HEADER]: '1' } },
+    onUnauthorized,
+  )
+}
+
+export async function getAdminNotifications(onUnauthorized: () => void) {
+  const payload = await authorizedRequest(
+    '/api/admin/calendar/notifications',
+    { method: 'GET' },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminNotification)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de notificaciones no válida.')
+  }
+  return payload.data
+}
+
+export async function markAdminNotificationRead(id: string, onUnauthorized: () => void) {
+  const payload = await authorizedRequest(
+    `/api/admin/calendar/notifications/${encodeURIComponent(id)}/read`,
+    {
+      method: 'PATCH',
+      headers: { [CSRF_HEADER]: '1' },
+    },
+    onUnauthorized,
+  )
+  if (
+    !isRecord(payload) ||
+    !isRecord(payload.data) ||
+    payload.data.id !== id ||
+    typeof payload.data.readAt !== 'string'
+  ) {
+    throw new ApiClientError('El servidor devolvió una respuesta de notificación no válida.')
+  }
 }
 
 async function fetchAdminInquiries(url: string, onUnauthorized: () => void) {
@@ -250,6 +580,135 @@ function readServiceResponse(payload: unknown) {
     throw new ApiClientError('El servidor devolvió una respuesta de servicio no válida.')
   }
   return payload.data
+}
+
+function readCalendarEventResponse(payload: unknown) {
+  if (!isRecord(payload) || !isCalendarEvent(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de evento no válida.')
+  }
+  return payload.data
+}
+
+function isCalendarEvent(value: unknown): value is AdminCalendarEvent {
+  if (!isRecord(value)) return false
+  return typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.description === 'string' &&
+    isCalendarEventType(value.eventType) &&
+    typeof value.startsAt === 'string' &&
+    (typeof value.endsAt === 'string' || value.endsAt === null) &&
+    typeof value.allDay === 'boolean' &&
+    isCalendarEventStatus(value.status) &&
+    (typeof value.clientId === 'string' || value.clientId === null) &&
+    (typeof value.clientName === 'string' || value.clientName === null) &&
+    isCalendarReminderType(value.reminderType) &&
+    (typeof value.customReminderAt === 'string' || value.customReminderAt === null) &&
+    (typeof value.taxType === 'string' || value.taxType === null) &&
+    (typeof value.taxAgency === 'string' || value.taxAgency === null) &&
+    (typeof value.taxPeriod === 'string' || value.taxPeriod === null) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+}
+
+function isAdminClient(value: unknown): value is AdminClient {
+  if (!isRecord(value)) return false
+  return typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    (typeof value.email === 'string' || value.email === null) &&
+    (typeof value.phone === 'string' || value.phone === null) &&
+    (typeof value.cuit === 'string' || value.cuit === null) &&
+    typeof value.created_at === 'string' &&
+    typeof value.updated_at === 'string'
+}
+
+function isAdminTaxObligationDefinition(value: unknown): value is Omit<AdminTaxObligation, 'periods'> {
+  if (!isRecord(value)) return false
+  return typeof value.id === 'string' &&
+    typeof value.clientId === 'string' &&
+    typeof value.name === 'string' &&
+    isTaxObligationFrequency(value.frequency) &&
+    (typeof value.fiscalYearEndMonth === 'number' || value.fiscalYearEndMonth === null) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+}
+
+function isAdminTaxObligation(value: unknown): value is AdminTaxObligation {
+  return isAdminTaxObligationDefinition(value) &&
+    'periods' in value &&
+    Array.isArray(value.periods) &&
+    value.periods.every(isAdminTaxObligationPeriod)
+}
+
+function isAdminTaxObligationPeriod(value: unknown): value is AdminTaxObligationPeriod {
+  if (!isRecord(value)) return false
+  return typeof value.id === 'string' &&
+    typeof value.clientId === 'string' &&
+    typeof value.obligationId === 'string' &&
+    typeof value.obligationName === 'string' &&
+    isTaxObligationFrequency(value.frequency) &&
+    typeof value.period === 'string' &&
+    (typeof value.dueDate === 'string' || value.dueDate === null) &&
+    (typeof value.presentedOn === 'string' || value.presentedOn === null) &&
+    isTaxObligationPeriodStatus(value.status) &&
+    typeof value.observations === 'string' &&
+    typeof value.createdBy === 'string' &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+}
+
+function isAdminTaxObligationHistory(value: unknown): value is AdminTaxObligationHistory {
+  if (!isRecord(value) || !isTaxPeriodSnapshot(value.previousValues) || !isTaxPeriodSnapshot(value.newValues)) {
+    return false
+  }
+  return typeof value.id === 'string' &&
+    typeof value.periodId === 'string' &&
+    typeof value.changedBy === 'string' &&
+    typeof value.changedByEmail === 'string' &&
+    typeof value.changedAt === 'string'
+}
+
+function isTaxPeriodSnapshot(value: unknown): value is AdminTaxObligationHistory['previousValues'] {
+  if (!isRecord(value)) return false
+  return typeof value.period === 'string' &&
+    (typeof value.dueDate === 'string' || value.dueDate === null) &&
+    (typeof value.presentedOn === 'string' || value.presentedOn === null) &&
+    isTaxObligationPeriodStatus(value.status) &&
+    typeof value.observations === 'string'
+}
+
+function isTaxObligationFrequency(value: unknown): value is AdminTaxObligation['frequency'] {
+  return value === 'monthly' || value === 'annual'
+}
+
+function isTaxObligationPeriodStatus(value: unknown): value is AdminTaxObligationPeriodStatus {
+  return value === 'pending' || value === 'in_progress' || value === 'presented'
+}
+
+function isAdminNotification(value: unknown): value is AdminNotification {
+  if (!isRecord(value)) return false
+  return typeof value.id === 'string' &&
+    typeof value.eventId === 'string' &&
+    typeof value.eventTitle === 'string' &&
+    isCalendarEventType(value.eventType) &&
+    typeof value.startsAt === 'string' &&
+    typeof value.reminderAt === 'string' &&
+    typeof value.createdAt === 'string'
+}
+
+function isCalendarClientOption(value: unknown): value is AdminCalendarClientOption {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string'
+}
+
+function isCalendarEventType(value: unknown): value is AdminCalendarEvent['eventType'] {
+  return value === 'appointment' || value === 'task' || value === 'deadline'
+}
+
+function isCalendarEventStatus(value: unknown): value is AdminCalendarEvent['status'] {
+  return value === 'pending' || value === 'completed' || value === 'cancelled'
+}
+
+function isCalendarReminderType(value: unknown): value is AdminCalendarEvent['reminderType'] {
+  return value === 'none' || value === '24h' || value === '1h' || value === 'custom'
 }
 
 function readApiError(payload: unknown): ApiErrorResponse['error'] | null {

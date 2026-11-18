@@ -1,0 +1,415 @@
+html[data-theme='dark'] .admin-login-page {
+  background:
+    radial-gradient(ellipse at 12% 18%, rgb(101 214 190 / 11%), transparent 34%),
+    radial-gradient(ellipse at 88% 82%, rgb(72 191 169 / 7%), transparent 32%),
+    var(--color-cream);
+}
+
+.admin-login-page,
+.admin-session-check,
+.admin-shell,
+.admin-shell .admin-main {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+}
+
+.admin-login-page::before,
+.admin-login-page::after {
+  border-color: rgb(var(--color-accent-rgb) / 22%);
+}
+
+.admin-login-theme {
+  position: absolute;
+  z-index: 2;
+  top: 24px;
+  right: max(24px, calc((100% - 1120px) / 2));
+}
+
+.admin-login-card,
+.admin-dashboard-header,
+.admin-sidebar,
+.admin-topbar,
+.admin-inquiry-card,
+.admin-empty-state,
+.admin-home-empty,
+.admin-home-loading,
+.admin-service-summary,
+.admin-service-form,
+.admin-recent-item,
+.admin-shortcut-card,
+.admin-deadlines-list li {
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.admin-login-card {
+  box-shadow: 0 24px 70px rgb(7 34 27 / 12%);
+}
+
+.admin-login-title,
+.admin-page-heading h1,
+.admin-welcome-panel h1,
+.admin-dashboard-content h1,
+.admin-sidebar-brand strong,
+.admin-topbar-greeting strong,
+.admin-breadcrumb strong,
+.admin-inquiry-copy h3,
+.admin-home-section-heading h2,
+.admin-service-list-heading h2,
+.admin-shortcut-card strong,
+.admin-recent-copy strong,
+.admin-service-summary strong {
+  color: var(--color-ink);
+}
+
+.admin-login-title,
+.admin-content h1,
+.admin-content h2,
+.demo-page-heading h1,
+.demo-empty-panel h2,
+.demo-form-modal h2 {
+  color: var(--color-champagne);
+}
+
+.admin-eyebrow,
+.admin-page-heading .admin-eyebrow,
+.admin-empty-state > svg,
+.admin-home-empty,
+.admin-shortcut-icon,
+.admin-service-summary-icon,
+.admin-recent-symbol,
+.admin-welcome-mark {
+  color: var(--color-champagne);
+}
+
+.admin-login-description,
+.admin-field-label,
+.admin-login-security,
+.admin-login-footer,
+.admin-sidebar-brand small,
+.admin-sidebar-user small,
+.admin-breadcrumb,
+.admin-topbar-greeting,
+.admin-page-description,
+.admin-dashboard-content > p:not(.admin-eyebrow),
+.admin-empty-state p,
+.admin-home-empty p,
+.admin-recent-copy span,
+.admin-shortcut-card small,
+.admin-service-summary small {
+  color: var(--color-muted);
+}
+
+.admin-brand-mark,
+.admin-dashboard-mark,
+.admin-user-avatar {
+  border-color: var(--color-border);
+  background-color: var(--color-surface-alt);
+  color: var(--color-champagne);
+}
+
+.admin-input-wrap,
+.admin-status-select-wrap select,
+.admin-search-input,
+.admin-filter-select select {
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.admin-input-wrap input,
+.admin-status-select-wrap select,
+.admin-search-input,
+.admin-filter-select select {
+  color: var(--color-ink);
+}
+
+.admin-input-wrap:focus-within,
+.admin-status-select-wrap select:focus {
+  border-color: var(--color-champagne);
+  box-shadow: 0 0 0 3px rgb(var(--color-accent-rgb) / 14%);
+}
+
+.admin-submit-button,
+.admin-create-service-button,
+.admin-page-button:hover:not(:disabled) {
+  border-color: var(--color-champagne);
+  background: var(--color-champagne);
+  color: #08251f;
+}
+
+.admin-submit-button:hover:not(:disabled),
+.admin-create-service-button:hover:not(:disabled) {
+  border-color: #48bfa9;
+  background: #48bfa9;
+}
+
+.admin-nav-link {
+  color: var(--color-muted);
+}
+
+.admin-nav-link:hover,
+.admin-nav-link.is-active {
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+}
+
+.admin-nav-link.is-active svg,
+.admin-text-link,
+.admin-shortcut-card > svg {
+  color: var(--color-champagne);
+}
+
+.admin-sidebar-bottom,
+.admin-service-summary-divider {
+  border-color: var(--color-border);
+}
+
+.admin-welcome-panel {
+  border-color: var(--color-border);
+  background: linear-gradient(115deg, var(--color-surface), var(--color-surface-alt));
+}
+
+.admin-shortcut-card:hover,
+.admin-inquiry-card:hover {
+  border-color: var(--color-champagne);
+}
+
+.admin-empty-state,
+.admin-home-empty {
+  border-color: var(--color-border);
+}
+
+.admin-notifications-popover {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.admin-clients-page h1,
+.admin-clients-page h2,
+.admin-clients-page .admin-eyebrow {
+  color: var(--color-champagne);
+}
+
+.admin-clients-page .admin-tax-obligation-card-heading h3,
+.admin-clients-page .admin-client-list-item,
+.admin-clients-page .admin-tax-field,
+.admin-clients-page .admin-tax-period-observations {
+  color: var(--color-ink);
+}
+
+.admin-clients-page .admin-client-list-item:hover,
+.admin-clients-page .admin-client-list-item.is-selected,
+.admin-clients-page .admin-tax-obligation-card,
+.admin-clients-page .admin-client-form {
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.admin-clients-page .admin-client-list-item:hover,
+.admin-clients-page .admin-client-list-item.is-selected,
+.admin-clients-page .admin-client-list-icon,
+.admin-clients-page .admin-tax-obligation-card-heading .admin-secondary-button,
+.admin-clients-page .admin-tax-obligation-actions .admin-secondary-button {
+  background-color: var(--color-surface-alt);
+}
+
+.demo-admin-shell {
+  --demo-bg: var(--color-cream);
+  --demo-sidebar: var(--color-surface);
+  --demo-panel: var(--color-surface);
+  --demo-raised: var(--color-surface-alt);
+  --demo-border: var(--color-border);
+  --demo-text: var(--color-ink);
+  --demo-muted: var(--color-muted);
+  --demo-gold: var(--color-champagne);
+  --demo-teal: var(--color-champagne);
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .admin-sidebar,
+.demo-admin-shell .admin-topbar,
+.demo-admin-shell .demo-safety-banner,
+.demo-admin-shell .demo-empty-panel,
+.demo-admin-shell .demo-form-modal {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .admin-sidebar-brand strong,
+.demo-admin-shell .admin-sidebar-user strong,
+.demo-admin-shell .admin-breadcrumb strong,
+.demo-admin-shell .demo-page-heading h1,
+.demo-admin-shell .demo-empty-panel h2,
+.demo-admin-shell .demo-form-modal h2 {
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .admin-sidebar-brand small,
+.demo-admin-shell .admin-sidebar-user small,
+.demo-admin-shell .admin-breadcrumb,
+.demo-admin-shell .demo-page-heading p,
+.demo-admin-shell .demo-empty-panel p,
+.demo-admin-shell .demo-form-modal > p {
+  color: var(--color-muted);
+}
+
+.demo-admin-shell .admin-nav-link { color: var(--color-muted); }
+.demo-admin-shell .admin-nav-link:hover,
+.demo-admin-shell .admin-nav-link.is-active {
+  border-color: var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .admin-nav-link.is-active svg,
+.demo-admin-shell .demo-empty-panel > svg,
+.demo-admin-shell .admin-dashboard-mark,
+.demo-admin-shell .demo-local-indicator {
+  color: var(--color-champagne);
+}
+
+.demo-admin-shell .demo-page-heading h1,
+.demo-admin-shell .demo-empty-panel h2,
+.demo-admin-shell .demo-form-modal h2 {
+  color: var(--color-champagne);
+}
+
+.demo-admin-shell .admin-topbar { background: var(--color-surface); }
+.demo-admin-shell .demo-safety-banner {
+  border-color: var(--color-border);
+  background: var(--color-surface-alt);
+}
+
+.demo-admin-shell .demo-form-label input,
+.demo-admin-shell .demo-form-label textarea,
+.demo-admin-shell .demo-form-label select {
+  border-color: var(--color-border);
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+.demo-admin-shell .demo-form-label input:focus,
+.demo-admin-shell .demo-form-label textarea:focus,
+.demo-admin-shell .demo-form-label select:focus {
+  border-color: var(--color-champagne);
+  outline: 2px solid rgb(var(--color-accent-rgb) / 18%);
+}
+
+.demo-admin-shell .demo-pending-note,
+.demo-admin-shell .demo-inline-notice {
+  border-color: var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+}
+
+.demo-inline-notice {
+  border: 1px solid;
+  border-radius: 9px;
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.demo-page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 4px 0 22px;
+}
+
+.demo-page-heading h1 {
+  margin: 8px 0 0;
+  font: 500 clamp(26px, 4vw, 36px)/1.2 'Playfair Display', serif;
+}
+
+.demo-page-heading p:not(.admin-eyebrow) {
+  margin: 9px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.demo-safety-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  border: 1px solid;
+  border-radius: 10px;
+  padding: 13px 15px;
+  font-size: 11px;
+}
+
+.demo-empty-panel {
+  display: grid;
+  min-height: 280px;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  border: 1px solid;
+  border-radius: 14px;
+  padding: 30px;
+  text-align: center;
+}
+
+.demo-empty-panel h2 { margin: 0; font-size: 16px; }
+.demo-empty-panel p { max-width: 520px; margin: 0; font-size: 12px; line-height: 1.7; }
+
+.demo-pending-note {
+  margin-top: 14px;
+  border: 1px solid;
+  border-radius: 9px;
+  padding: 12px 14px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.demo-modal-backdrop {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: rgb(5 18 15 / 65%);
+  padding: 20px;
+}
+
+.demo-form-modal {
+  position: relative;
+  width: min(100%, 560px);
+  max-height: min(90vh, 760px);
+  overflow: auto;
+  border: 1px solid;
+  border-radius: 16px;
+  padding: 26px;
+}
+
+.demo-form-modal h2 { margin: 7px 0 0; font-size: 21px; }
+.demo-form-modal > p { margin: 8px 0 20px; font-size: 12px; line-height: 1.6; }
+.demo-modal-close { position: absolute; top: 16px; right: 16px; display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-ink); cursor: pointer; }
+.demo-form-modal form { display: grid; gap: 14px; }
+.demo-form-label { display: grid; gap: 6px; color: var(--color-ink); font-size: 11px; font-weight: 600; }
+.demo-form-label span { color: #bd4d3e; }
+.demo-form-label input,
+.demo-form-label textarea,
+.demo-form-label select { width: 100%; min-height: 40px; border: 1px solid var(--color-border); border-radius: 8px; padding: 9px 10px; font: inherit; font-weight: 400; }
+.demo-form-label textarea { resize: vertical; }
+.demo-form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 8px; }
+
+@media (max-width: 620px) {
+  .admin-login-theme { top: 18px; right: 16px; }
+  .admin-topbar-actions { gap: 8px; }
+  .admin-topbar-greeting { display: none; }
+  .theme-toggle span { display: none; }
+  .theme-toggle { width: 38px; padding: 0; }
+  .demo-page-heading { align-items: flex-start; flex-direction: column; }
+  .demo-page-heading .admin-submit-button { align-self: stretch; }
+  .demo-form-modal { padding: 23px 18px; }
+}

@@ -59,11 +59,11 @@ export function Services() {
                 className="service-card group rounded-2xl border border-ink/[0.07] bg-white/70 p-6 transition duration-300 hover:-translate-y-1 hover:border-gold/40 hover:bg-white hover:shadow-xl hover:shadow-ink/[0.06]"
               >
                 <div className="flex items-start justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f2eee7] text-gold transition group-hover:bg-[#eee4d3]">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sand text-gold transition group-hover:bg-beige">
                     <Icon size={20} strokeWidth={1.6} />
                   </span>
 
-                  <span className="font-display text-sm text-[#c8b99f]">
+                  <span className="font-display text-sm text-muted/70">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                 </div>

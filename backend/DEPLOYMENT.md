@@ -56,6 +56,8 @@ Con el rewrite de Vercel, el navegador debe comunicarse con el origen Vercel y n
 
 Si ejecutás el migrador desde Render, comprobá que el shell esté situado en `backend` y que estén disponibles las dependencias de desarrollo requeridas por `tsx`. No ejecutes el comando hasta verificar explícitamente el destino. No ejecutes `db:migrate` con variables heredadas de desarrollo o producción.
 
+La agenda administrativa requiere las migraciones versionadas de calendario y vencimientos en orden. La migración `004_calendar_tax_details.sql` agrega los datos opcionales de impuesto, organismo y período; aplicá las migraciones pendientes manualmente sólo a la base exclusiva de revisión antes de desplegar código que use esos campos. No ejecutes el migrador desde este entorno de desarrollo contra una base de producción.
+
 ## Estado pendiente antes de publicar
 
 - Obtener la URL HTTPS definitiva de Render para terminar el rewrite de `/api`.

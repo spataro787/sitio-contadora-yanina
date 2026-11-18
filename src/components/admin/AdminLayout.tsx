@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { BarChart3, ClipboardList, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
+import { BarChart3, CalendarDays, ClipboardList, LayoutDashboard, LogOut, Menu, Users, X } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { ApiClientError } from '../../services/apiClient'
+import { AdminNotifications } from './AdminNotifications'
+import { ThemeToggle } from '../ThemeToggle'
 
 export function AdminLayout() {
   const { admin, logout } = useAuth()
@@ -15,7 +17,11 @@ export function AdminLayout() {
     ? 'Servicios'
     : location.pathname.endsWith('/inquiries')
       ? 'Consultas'
-      : 'Inicio'
+      : location.pathname.endsWith('/clients')
+        ? 'Clientes'
+        : location.pathname.endsWith('/calendar')
+          ? 'Agenda'
+          : 'Inicio'
   const displayName = admin?.name?.trim() || admin?.email || 'Administradora'
 
   async function handleLogout() {
@@ -61,6 +67,12 @@ export function AdminLayout() {
           <NavLink to="/admin/services" className={({ isActive }) => `admin-nav-link${isActive ? ' is-active' : ''}`} onClick={closeSidebar}>
             <BarChart3 size={17} /> Servicios
           </NavLink>
+          <NavLink to="/admin/clients" className={({ isActive }) => `admin-nav-link${isActive ? ' is-active' : ''}`} onClick={closeSidebar}>
+            <Users size={17} /> Clientes
+          </NavLink>
+          <NavLink to="/admin/calendar" className={({ isActive }) => `admin-nav-link${isActive ? ' is-active' : ''}`} onClick={closeSidebar}>
+            <CalendarDays size={17} /> Agenda
+          </NavLink>
         </nav>
         <div className="admin-sidebar-bottom">
           <div className="admin-sidebar-user">
@@ -86,7 +98,11 @@ export function AdminLayout() {
             {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
           <div className="admin-breadcrumb"><span>Panel</span><i>/</i><strong>{section}</strong></div>
-          <div className="admin-topbar-greeting">Hola, <strong>{displayName}</strong></div>
+          <div className="admin-topbar-actions">
+            <AdminNotifications />
+            <ThemeToggle />
+            <div className="admin-topbar-greeting">Hola, <strong>{displayName}</strong></div>
+          </div>
         </header>
         <main className="admin-content">
           <Outlet />

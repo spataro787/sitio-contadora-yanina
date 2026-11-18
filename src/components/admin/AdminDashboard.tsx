@@ -1,18 +1,30 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, CalendarDays, ClipboardList, Layers3 } from 'lucide-react'
+import { ArrowRight, CalendarDays, ClipboardList, Layers3, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import {
   ApiClientError,
+  getCalendarEvents,
   getAdminInquiries,
+  type AdminCalendarEvent,
   type AdminInquiry,
 } from '../../services/apiClient'
+import {
+  addCalendarDays,
+  formatArgentinaDate,
+  formatArgentinaTime,
+  getArgentinaDateKey,
+  getArgentinaRangeIso,
+} from '../../utils/calendarDate'
 
 export function AdminDashboard() {
   const { admin, expireSession } = useAuth()
   const [recentInquiries, setRecentInquiries] = useState<AdminInquiry[]>([])
+  const [upcomingDeadlines, setUpcomingDeadlines] = useState<AdminCalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [deadlinesLoading, setDeadlinesLoading] = useState(true)
+  const [deadlinesError, setDeadlinesError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -35,6 +47,37 @@ export function AdminDashboard() {
     return () => { active = false }
   }, [expireSession])
 
+  useEffect(() => {
+    let active = true
+    const today = getArgentinaDateKey(new Date())
+    const range = getArgentinaRangeIso(today, addCalendarDays(today, 30))
+    range.from = new Date().toISOString()
+
+    getCalendarEvents(range.from, range.to, expireSession)
+      .then((events) => {
+        if (!active) return
+        setUpcomingDeadlines(
+          events
+            .filter((event) => event.eventType === 'deadline' && event.status === 'pending')
+            .sort((left, right) => left.startsAt.localeCompare(right.startsAt))
+            .slice(0, 5),
+        )
+      })
+      .catch((requestError: unknown) => {
+        if (!active) return
+        setDeadlinesError(
+          requestError instanceof ApiClientError
+            ? requestError.message
+            : 'No se pudieron cargar los próximos vencimientos.',
+        )
+      })
+      .finally(() => {
+        if (active) setDeadlinesLoading(false)
+      })
+
+    return () => { active = false }
+  }, [expireSession])
+
   const displayName = admin?.name?.trim() || admin?.email || 'Administradora'
 
   return (
@@ -43,7 +86,7 @@ export function AdminDashboard() {
         <div>
           <p className="admin-eyebrow">ESPACIO DE GESTIÓN PROFESIONAL</p>
           <h1>Bienvenida, {displayName}</h1>
-          <p>Desde aquí podés revisar las consultas recibidas y mantener actualizado tu catálogo de servicios.</p>
+          <p>Desde aquí podés revisar consultas, organizar la agenda y seguir los próximos vencimientos.</p>
         </div>
         <div className="admin-welcome-mark" aria-hidden="true">YS</div>
       </section>
@@ -59,6 +102,55 @@ export function AdminDashboard() {
           <span><strong>Servicios</strong><small>Administrá el catálogo profesional</small></span>
           <ArrowRight size={17} />
         </Link>
+        <Link to="/admin/clients" className="admin-shortcut-card">
+          <span className="admin-shortcut-icon"><Users size={20} /></span>
+          <span><strong>Clientes</strong><small>Gestioná fichas y obligaciones fiscales</small></span>
+          <ArrowRight size={17} />
+        </Link>
+        <Link to="/admin/calendar" className="admin-shortcut-card">
+          <span className="admin-shortcut-icon"><CalendarDays size={20} /></span>
+          <span><strong>Agenda</strong><small>Organizá turnos, tareas y vencimientos</small></span>
+          <ArrowRight size={17} />
+        </Link>
+      </section>
+
+      <section className="admin-deadlines-section" aria-labelledby="admin-deadlines-title">
+        <div className="admin-home-section-heading">
+          <div>
+            <p className="admin-eyebrow">SEGUIMIENTO IMPOSITIVO</p>
+            <h2 id="admin-deadlines-title">Próximos vencimientos</h2>
+          </div>
+          <Link to="/admin/calendar" className="admin-text-link">Ver agenda <ArrowRight size={15} /></Link>
+        </div>
+        {deadlinesLoading ? (
+          <div className="admin-home-loading" role="status">Cargando vencimientos...</div>
+        ) : deadlinesError ? (
+          <div className="admin-home-error" role="alert">{deadlinesError}</div>
+        ) : upcomingDeadlines.length === 0 ? (
+          <div className="admin-home-empty">
+            <CalendarDays size={22} />
+            <p>No hay vencimientos pendientes en los próximos 30 días.</p>
+          </div>
+        ) : (
+          <ul className="admin-deadlines-list">
+            {upcomingDeadlines.map((deadline) => (
+              <li key={deadline.id}>
+                <span className="admin-deadline-date">
+                  <strong>{formatArgentinaDate(deadline.startsAt, { day: '2-digit', month: 'short' })}</strong>
+                  <small>{deadline.allDay ? 'Todo el día' : formatArgentinaTime(deadline.startsAt)}</small>
+                </span>
+                <span className="admin-deadline-copy">
+                  <strong>{deadline.title}</strong>
+                  <small>
+                    {[deadline.taxType, deadline.taxAgency, deadline.taxPeriod, deadline.clientName]
+                      .filter(Boolean)
+                      .join(' · ') || 'Vencimiento impositivo'}
+                  </small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="admin-recent-section" aria-labelledby="admin-recent-title">

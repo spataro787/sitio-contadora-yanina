@@ -122,6 +122,12 @@ Todas las respuestas usan JSON. Las rutas administrativas requieren `Authorizati
 | GET | `/api/admin/inquiries?page=1&limit=20&status=pending` | Admin | Listar consultas, opcionalmente filtradas por estado |
 | PATCH | `/api/admin/inquiries/:id/status` | Admin | Cambiar estado (`pending`, `in_progress`, `responded`, `closed`) |
 | POST | `/api/admin/inquiries/:id/notes` | Admin | Agregar una nota interna |
+| GET | `/api/admin/calendar/events?from=...&to=...` | Admin | Listar eventos de agenda dentro de un rango |
+| POST/PATCH/DELETE | `/api/admin/calendar/events[/:id]` | Admin | Crear, editar o eliminar turnos, tareas y vencimientos |
+| GET | `/api/admin/calendar/clients` | Admin | Opciones mínimas de clientes (id y nombre) para asociar eventos |
+| GET/PATCH | `/api/admin/calendar/notifications[/:id/read]` | Admin | Consultar recordatorios pendientes y marcarlos como leídos |
+
+Los vencimientos admiten opcionalmente `taxType`, `taxAgency` y `taxPeriod`; su fecha es `startsAt`. Estos campos no son necesarios para turnos ni tareas. La agenda no importa automáticamente calendarios oficiales ni calcula vencimientos tributarios.
 
 El endpoint público acepta `name`, `email`, `phone`, `subject`, `message` y un `serviceId` opcional (UUID de un servicio activo). No guarda claves tributarias ni documentación fiscal. Las operaciones usan consultas SQL parametrizadas. Los límites de frecuencia configurados en memoria son una protección inicial; en una instalación con varias instancias, reemplazalos por un almacén compartido como Redis.
 

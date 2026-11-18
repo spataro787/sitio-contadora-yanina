@@ -48,7 +48,7 @@ export function WhyChooseMe() {
 
             return (
               <article key={benefit.title} className="flex gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f2eee7] text-gold">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sand text-gold">
                   <Icon size={19} strokeWidth={1.6} />
                 </span>
 

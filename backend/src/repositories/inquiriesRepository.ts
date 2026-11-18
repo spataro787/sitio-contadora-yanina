@@ -47,7 +47,8 @@ export async function listInquiries(input: {
 }) {
   const result = await pool.query(
     `SELECT i.id, i.subject, i.message, i.status, i.created_at, i.updated_at,
-            c.id AS client_id, c.name AS client_name, c.email AS client_email, c.phone AS client_phone,
+            c.id AS client_id, c.name AS client_name,
+            COALESCE(c.email, '') AS client_email, COALESCE(c.phone, '') AS client_phone,
             s.id AS service_id, s.name AS service_name
      FROM inquiries i
      JOIN clients c ON c.id = i.client_id

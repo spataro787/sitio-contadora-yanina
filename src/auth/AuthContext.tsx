@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   ApiClientError,
   getAdminSession,
@@ -28,11 +29,22 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
   const [admin, setAdmin] = useState<AdminUser | null>(null)
   const [isCheckingSession, setIsCheckingSession] = useState(true)
   const [sessionError, setSessionError] = useState('')
+  const isLocalDemoRoute = import.meta.env.DEV &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+    (pathname === '/admin/demo' || pathname.startsWith('/admin/demo/'))
 
   useEffect(() => {
+    if (isLocalDemoRoute) {
+      setAdmin(null)
+      setSessionError('')
+      setIsCheckingSession(false)
+      return
+    }
+
     let active = true
     getAdminSession()
       .then((session) => {
@@ -46,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
 
     return () => { active = false }
-  }, [])
+  }, [isLocalDemoRoute])
 
   const expireSession = useCallback(() => {
     setAdmin(null)

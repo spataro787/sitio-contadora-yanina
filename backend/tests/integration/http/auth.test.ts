@@ -20,6 +20,17 @@ vi.mock('../../../src/repositories/clientsRepository.js', () => ({
   findClientById: vi.fn(),
 }))
 
+vi.mock('../../../src/repositories/adminTaxObligationsRepository.js', () => ({
+  listClientTaxObligations: vi.fn(),
+  listTaxObligationPeriods: vi.fn(),
+  findClientTaxObligation: vi.fn(),
+  createClientTaxObligations: vi.fn(),
+  createTaxObligationPeriod: vi.fn(),
+  findTaxObligationPeriod: vi.fn(),
+  updateTaxObligationPeriod: vi.fn(),
+  listTaxObligationPeriodHistory: vi.fn(),
+}))
+
 vi.mock('../../../src/repositories/inquiriesRepository.js', () => ({
   createInquiry: vi.fn(),
   createInquiryNote: vi.fn(),
@@ -33,6 +44,17 @@ vi.mock('../../../src/repositories/servicesRepository.js', () => ({
   updateService: vi.fn(),
   updateServiceActive: vi.fn(),
   isActiveService: vi.fn(),
+}))
+
+vi.mock('../../../src/repositories/adminCalendarRepository.js', () => ({
+  listCalendarEvents: vi.fn(),
+  findCalendarEvent: vi.fn(),
+  createCalendarEvent: vi.fn(),
+  updateCalendarEvent: vi.fn(),
+  deleteCalendarEvent: vi.fn(),
+  listCalendarClientOptions: vi.fn(),
+  listDueAdminNotifications: vi.fn(),
+  markAdminNotificationRead: vi.fn(),
 }))
 
 vi.mock('argon2', () => ({

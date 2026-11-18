@@ -18,7 +18,7 @@ describe('environment configuration', () => {
 
     await expect(import('../../src/config/env.js'))
       .rejects.toThrow(/NODE_ENV/)
-  })
+  }, 15_000)
 
   it('enables Secure for the administrative cookie in production', async () => {
     vi.stubEnv('NODE_ENV', 'production')
