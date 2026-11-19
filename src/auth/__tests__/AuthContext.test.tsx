@@ -14,8 +14,8 @@ function SessionStatus() {
 }
 
 describe('AuthProvider', () => {
-  it('does not request an API session on the local demo route', async () => {
-    const fetch = vi.spyOn(window, 'fetch')
+  it('verifies the authenticated session on the local demo route', async () => {
+    const fetch = vi.spyOn(window, 'fetch').mockRejectedValue(new Error('Offline test'))
 
     render(
       <MemoryRouter initialEntries={['/admin/demo']}>
@@ -24,6 +24,6 @@ describe('AuthProvider', () => {
     )
 
     expect(await screen.findByText('Session ready')).toBeInTheDocument()
-    expect(fetch).not.toHaveBeenCalled()
+    expect(fetch).toHaveBeenCalledWith('/api/auth/session', expect.objectContaining({ method: 'GET' }))
   })
 })

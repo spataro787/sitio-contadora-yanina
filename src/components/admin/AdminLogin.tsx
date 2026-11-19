@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, KeyRound, LockKeyhole, Mail } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { ApiClientError } from '../../services/apiClient'
 import { ThemeToggle } from '../ThemeToggle'
 
 export function AdminLogin() {
   const { login, sessionError } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,7 +29,13 @@ export function AdminLogin() {
     try {
       await login(normalizedEmail, password)
       setPassword('')
-      navigate('/admin', { replace: true })
+      const requestedPath = (location.state as { from?: unknown } | null)?.from
+      navigate(
+        typeof requestedPath === 'string' && requestedPath.startsWith('/admin/')
+          ? requestedPath
+          : '/admin',
+        { replace: true },
+      )
     } catch (loginError) {
       setError(
         loginError instanceof ApiClientError
@@ -112,7 +119,7 @@ export function AdminLogin() {
         {import.meta.env.DEV &&
           (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
             <Link to="/admin/demo" className="admin-demo-entry">
-              Explorar panel DEMO local sin datos
+              Acceder al panel administrativo DEMO
             </Link>
           )}
       </section>

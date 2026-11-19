@@ -4,7 +4,16 @@ import {
   LayoutDashboard, LogOut, Menu, Plus, Settings, Users, Wallet, X,
   type LucideIcon,
 } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
+import { ApiClientError } from '../../services/apiClient'
+import { AdminCalendar } from './AdminCalendar'
+import { AdminClients } from './AdminClients'
+import { AdminDashboard } from './AdminDashboard'
+import { AdminInquiries } from './AdminInquiries'
+import { AdminServices } from './AdminServices'
+import { AdminNotifications } from './AdminNotifications'
+import { ExtendedAdminModule } from './ExtendedAdminModule'
 import { ThemeToggle } from '../ThemeToggle'
 import './adminDemoTheme.css'
 
@@ -25,8 +34,8 @@ const pages: DemoPage[] = [
   { key: 'inquiries', title: 'Consultas', group: 'ESTUDIO', description: 'Bandeja de consultas y seguimiento de atención.', icon: ClipboardList, action: 'Nueva consulta', fields: [{ name: 'name', label: 'Nombre de contacto', required: true }, { name: 'email', label: 'Correo electrónico', type: 'email', required: true }, { name: 'subject', label: 'Asunto', required: true }, { name: 'message', label: 'Detalle', type: 'textarea', required: true }] },
   { key: 'clients', title: 'Clientes', group: 'ESTUDIO', description: 'Cartera de clientes y fichas integrales.', icon: Users, action: 'Agregar cliente', fields: [{ name: 'name', label: 'Nombre o razón social', required: true }, { name: 'email', label: 'Correo electrónico', type: 'email' }, { name: 'cuit', label: 'CUIT' }, { name: 'category', label: 'Tipo de cliente' }] },
   { key: 'calendar', title: 'Agenda y turnos', group: 'OPERACIÓN', description: 'Calendario de actividades, turnos y tareas.', icon: CalendarDays, action: 'Nuevo evento', fields: [{ name: 'title', label: 'Título', required: true }, { name: 'date', label: 'Fecha', type: 'date', required: true }, { name: 'time', label: 'Horario', type: 'time' }, { name: 'detail', label: 'Descripción', type: 'textarea' }] },
-  { key: 'work', title: 'Trabajos y trámites', group: 'OPERACIÓN', description: 'Organización de trabajos, responsables y estados.', icon: BriefcaseBusiness, action: 'Nuevo trabajo', fields: [{ name: 'title', label: 'Trabajo o trámite', required: true }, { name: 'client', label: 'Cliente relacionado', required: true }, { name: 'dueDate', label: 'Fecha límite', type: 'date' }, { name: 'detail', label: 'Descripción', type: 'textarea' }] },
-  { key: 'deadlines', title: 'Vencimientos', group: 'OPERACIÓN', description: 'Obligaciones fiscales y fechas de presentación.', icon: CalendarDays, action: 'Agregar vencimiento', fields: [{ name: 'tax', label: 'Impuesto u obligación', required: true }, { name: 'period', label: 'Período fiscal', required: true }, { name: 'dueDate', label: 'Fecha de vencimiento', type: 'date', required: true }, { name: 'client', label: 'Cliente relacionado' }] },
+  { key: 'work', title: 'Trabajos y trámites', group: 'OPERACIÓN', description: 'Tareas del estudio asociadas a clientes desde la agenda común.', icon: BriefcaseBusiness, action: 'Nuevo trabajo', fields: [{ name: 'title', label: 'Trabajo o trámite', required: true }, { name: 'client', label: 'Cliente relacionado', required: true }, { name: 'dueDate', label: 'Fecha límite', type: 'date' }, { name: 'detail', label: 'Descripción', type: 'textarea' }] },
+  { key: 'deadlines', title: 'Vencimientos', group: 'OPERACIÓN', description: 'Vencimientos registrados en agenda; las fechas se cargan manualmente y no se calculan.', icon: CalendarDays, action: 'Agregar vencimiento', fields: [{ name: 'tax', label: 'Impuesto u obligación', required: true }, { name: 'period', label: 'Período fiscal', required: true }, { name: 'dueDate', label: 'Fecha de vencimiento', type: 'date', required: true }, { name: 'client', label: 'Cliente relacionado' }] },
   { key: 'vat', title: 'IVA', group: 'IMPUESTOS Y PERSONAL', description: 'Comprobantes, períodos y resúmenes de IVA.', icon: BarChart3, action: 'Cargar período', fields: [{ name: 'period', label: 'Período fiscal', required: true }, { name: 'client', label: 'Cliente relacionado', required: true }] },
   { key: 'grossIncome', title: 'Ingresos Brutos', group: 'IMPUESTOS Y PERSONAL', description: 'Jurisdicciones, anticipos y presentaciones.', icon: BarChart3, action: 'Cargar período', fields: [{ name: 'period', label: 'Período fiscal', required: true }, { name: 'jurisdiction', label: 'Jurisdicción', required: true }, { name: 'client', label: 'Cliente relacionado' }] },
   { key: 'payroll', title: 'Sueldos y personal', group: 'IMPUESTOS Y PERSONAL', description: 'Legajos, novedades y períodos de liquidación.', icon: Users, action: 'Agregar legajo', fields: [{ name: 'employee', label: 'Nombre del empleado', required: true }, { name: 'employer', label: 'Empleador', required: true }, { name: 'position', label: 'Puesto' }] },
@@ -42,13 +51,27 @@ const pages: DemoPage[] = [
 ]
 
 export function AdminDemoPanel() {
+  const { admin, logout } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const [logoutError, setLogoutError] = useState('')
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
   const activeKey = location.pathname.split('/').filter(Boolean)[2] || 'dashboard'
   const activePage = pages.find((page) => page.key === activeKey) ?? pages[0]!
   const groups = useMemo(() => [...new Set(pages.map((page) => page.group))], [])
+  const isDashboardConnected = activePage.key === 'dashboard'
+  const isInquiriesConnected = activePage.key === 'inquiries'
+  const isClientsConnected = activePage.key === 'clients'
+  const isCalendarConnected = ['calendar', 'deadlines'].includes(activePage.key)
+  const isServicesConnected = activePage.key === 'services'
+  const isNotificationsConnected = activePage.key === 'notifications'
+  const isExtendedConnected = ['work','vat','grossIncome','payroll','documents','fees','automations','assistant','reports','settings'].includes(activePage.key)
+  const isConnectedModule = isDashboardConnected || isInquiriesConnected || isClientsConnected || isCalendarConnected ||
+    isServicesConnected || isNotificationsConnected || isExtendedConnected
+  const displayName = admin?.name?.trim() || admin?.email || 'Administradora'
 
   useEffect(() => {
     try {
@@ -62,6 +85,24 @@ export function AdminDemoPanel() {
     event.preventDefault()
     setFormOpen(false)
     setNotice('Los campos son válidos. El guardado está pendiente de conexión con el backend; no se envió ni se guardó información.')
+  }
+
+  async function handleLogout() {
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
+    setLogoutError('')
+    try {
+      await logout()
+      navigate('/admin/login', { replace: true })
+    } catch (error) {
+      setLogoutError(
+        error instanceof ApiClientError
+          ? error.message
+          : 'No se pudo cerrar la sesión. Verificá la conexión e intentá nuevamente.',
+      )
+    } finally {
+      setIsLoggingOut(false)
+    }
   }
 
   return (
@@ -90,8 +131,11 @@ export function AdminDemoPanel() {
           ))}
         </nav>
         <div className="admin-sidebar-bottom">
-          <div className="admin-sidebar-user"><span className="admin-user-avatar">YS</span><span><strong>Vista local</strong><small>Sin datos cargados</small></span></div>
-          <Link to="/admin/login" className="admin-sidebar-logout"><LogOut size={16} /> Volver al acceso</Link>
+          <div className="admin-sidebar-user"><span className="admin-user-avatar">YS</span><span><strong>{displayName}</strong><small>Administradora</small></span></div>
+          <button type="button" className="admin-sidebar-logout" onClick={() => void handleLogout()} disabled={isLoggingOut}>
+            <LogOut size={16} /> {isLoggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
+          </button>
+          {logoutError && <p className="admin-sidebar-error" role="alert">{logoutError}</p>}
         </div>
       </aside>
 
@@ -101,24 +145,55 @@ export function AdminDemoPanel() {
             {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
           <div className="admin-breadcrumb"><span>Panel local</span><i>/</i><strong>{activePage.title}</strong></div>
-          <div className="admin-topbar-actions"><span className="demo-local-indicator"><i /> DEMO · Sin conexión</span><ThemeToggle /></div>
+          <div className="admin-topbar-actions"><span className="demo-local-indicator"><i /> DEMO · {isConnectedModule ? 'MÓDULO INTEGRADO' : 'EN PREPARACIÓN'}</span><ThemeToggle /></div>
         </header>
 
         <main className="admin-content">
-          <div className="demo-page-heading">
-            <div><p className="admin-eyebrow">PANEL ADMINISTRATIVO · VISTA LOCAL</p><h1>{activePage.title}</h1><p>{activePage.description}</p></div>
-            {activePage.action && <button type="button" className="admin-submit-button" onClick={() => { setNotice(''); setFormOpen(true) }}><Plus size={16} />{activePage.action}</button>}
+          {!isConnectedModule && (
+            <div className="demo-page-heading">
+              <div><p className="admin-eyebrow">PANEL ADMINISTRATIVO · VISTA LOCAL</p><h1>{activePage.title}</h1><p>{activePage.description}</p></div>
+              {activePage.action && <button type="button" className="admin-submit-button" onClick={() => { setNotice(''); setFormOpen(true) }}><Plus size={16} />{activePage.action}</button>}
+            </div>
+          )}
+          <div className="demo-safety-banner" role="note">
+            <strong>{isConnectedModule ? 'Módulo integrado' : 'Sección en preparación'}</strong>
+            <span>{isClientsConnected
+              ? 'La cartera, las obligaciones y los períodos se consultan y guardan mediante el backend con sesión autenticada.'
+              : isDashboardConnected
+                ? 'El resumen usa consultas y eventos de agenda existentes; no genera información ni vencimientos.'
+                : isInquiriesConnected
+                  ? 'Las consultas se cargan desde el backend y permiten actualizar estados. El alta se realiza desde el formulario público.'
+                  : isCalendarConnected
+                    ? 'La agenda y sus eventos se consultan y guardan en el backend. Las fechas fiscales son manuales y requieren verificación oficial.'
+                    : isServicesConnected
+                      ? 'Los servicios se consultan y administran mediante el backend existente.'
+                    : isNotificationsConnected
+                      ? 'Las notificaciones se generan desde la agenda y pueden marcarse como leídas.'
+                    : isExtendedConnected
+                      ? 'Este módulo consulta o guarda registros reales; no aplica cálculos fiscales ni envía comunicaciones externas.'
+                    : 'En esta vista, los datos todavía no se consultan ni guardan. Las operaciones no están habilitadas.'}</span>
           </div>
-          <div className="demo-safety-banner" role="note"><strong>Vista de preparación</strong><span>Este panel no contiene datos de clientes y no guarda ni envía información.</span></div>
 
           {notice && <p className="demo-inline-notice" role="status">{notice}</p>}
 
-          {activePage.key === 'dashboard' ? (
-            <section className="demo-empty-panel">
-              <LayoutDashboard size={26} />
-              <h2>El panel está listo para conectarse</h2>
-              <p>Todavía no hay información para mostrar. Los indicadores y reportes aparecerán cuando se conecten los datos del sistema.</p>
-            </section>
+          {isDashboardConnected ? (
+            <AdminDashboard routeBase="/admin/demo" />
+          ) : isInquiriesConnected ? (
+            <AdminInquiries />
+          ) : isClientsConnected ? (
+            <AdminClients />
+          ) : isCalendarConnected ? (
+            <AdminCalendar
+              initialFilter={activePage.key === 'work' ? 'tasks' : activePage.key === 'deadlines' ? 'deadlines' : 'all'}
+              heading={activePage.title}
+              description={activePage.description}
+            />
+          ) : isServicesConnected ? (
+            <AdminServices />
+          ) : isNotificationsConnected ? (
+            <div className="demo-notifications-inline"><AdminNotifications /></div>
+          ) : isExtendedConnected ? (
+            <ExtendedAdminModule moduleKey={activePage.key} title={activePage.title} />
           ) : (
             <section className="demo-empty-panel">
               <activePage.icon size={26} />
@@ -128,11 +203,11 @@ export function AdminDemoPanel() {
             </section>
           )}
 
-          {activePage.fields && <p className="demo-pending-note">Los formularios son una referencia visual. Las operaciones requieren conexión con el backend y no están habilitadas.</p>}
+          {activePage.fields && !isConnectedModule && <p className="demo-pending-note">Los formularios son una referencia visual. Las operaciones requieren conexión con el backend y no están habilitadas.</p>}
         </main>
       </div>
 
-      {formOpen && activePage.fields && (
+      {formOpen && activePage.fields && !isConnectedModule && (
         <div className="demo-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false) }}>
           <section className="demo-form-modal" role="dialog" aria-modal="true" aria-labelledby="demo-form-title">
             <button type="button" className="demo-modal-close" aria-label="Cerrar formulario" onClick={() => setFormOpen(false)}><X size={18} /></button>

@@ -36,6 +36,14 @@ import { authenticateAdmin } from '../middlewares/authenticate.js'
 import { requireCsrfHeader } from '../middlewares/requireCsrfHeader.js'
 import { requireTrustedOrigin } from '../middlewares/requireTrustedOrigin.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
+import {
+  deleteWorkItem, getAutomationRules, getDocuments, getFees, getPayrollEmployees,
+  getAssistantInteractions, getReports, getSettings, getTaxLiquidations, getWorkItems,
+  patchAutomationRule, patchClientDocument, patchFeeMovement, patchPayrollEmployee,
+  patchTaxLiquidation, patchWorkItem,
+  postAssistantPrompt, postAutomationRule, postDocument, postFeeMovement,
+  postPayrollEmployee, postWorkItem, putSetting, putTaxLiquidation,
+} from '../controllers/extendedAdminController.js'
 
 export const adminRouter = Router()
 
@@ -63,3 +71,27 @@ adminRouter.patch('/calendar/events/:id', asyncHandler(patchAdminCalendarEvent))
 adminRouter.delete('/calendar/events/:id', asyncHandler(deleteAdminCalendarEvent))
 adminRouter.get('/calendar/notifications', asyncHandler(getAdminNotifications))
 adminRouter.patch('/calendar/notifications/:id/read', asyncHandler(patchAdminNotificationRead))
+adminRouter.get('/work-items', asyncHandler(getWorkItems))
+adminRouter.post('/work-items', asyncHandler(postWorkItem))
+adminRouter.patch('/work-items/:id', asyncHandler(patchWorkItem))
+adminRouter.delete('/work-items/:id', asyncHandler(deleteWorkItem))
+adminRouter.get('/tax-liquidations', asyncHandler(getTaxLiquidations))
+adminRouter.put('/tax-liquidations', asyncHandler(putTaxLiquidation))
+adminRouter.patch('/tax-liquidations/:id', asyncHandler(patchTaxLiquidation))
+adminRouter.get('/payroll/employees', asyncHandler(getPayrollEmployees))
+adminRouter.post('/payroll/employees', asyncHandler(postPayrollEmployee))
+adminRouter.patch('/payroll/employees/:id', asyncHandler(patchPayrollEmployee))
+adminRouter.get('/documents', asyncHandler(getDocuments))
+adminRouter.post('/documents', asyncHandler(postDocument))
+adminRouter.patch('/documents/:id', asyncHandler(patchClientDocument))
+adminRouter.get('/fees', asyncHandler(getFees))
+adminRouter.post('/fees', asyncHandler(postFeeMovement))
+adminRouter.patch('/fees/:id', asyncHandler(patchFeeMovement))
+adminRouter.get('/automations', asyncHandler(getAutomationRules))
+adminRouter.post('/automations', asyncHandler(postAutomationRule))
+adminRouter.patch('/automations/:id', asyncHandler(patchAutomationRule))
+adminRouter.get('/settings', asyncHandler(getSettings))
+adminRouter.put('/settings', asyncHandler(putSetting))
+adminRouter.post('/assistant/interactions', asyncHandler(postAssistantPrompt))
+adminRouter.get('/assistant/interactions', asyncHandler(getAssistantInteractions))
+adminRouter.get('/reports/summary', asyncHandler(getReports))

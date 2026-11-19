@@ -525,6 +525,63 @@ export async function markAdminNotificationRead(id: string, onUnauthorized: () =
   }
 }
 
+export async function getExtendedAdminResource(
+  path: string,
+  onUnauthorized: () => void,
+): Promise<{ data: unknown[]; pagination?: { page: number; limit: number } }> {
+  const payload = await authorizedRequest(`/api/admin/${path}`, { method: 'GET' }, onUnauthorized)
+  if (!isRecord(payload) || (!Array.isArray(payload.data) && !isRecord(payload.data))) {
+    throw new ApiClientError('El servidor devolvió una respuesta no válida.')
+  }
+  return {
+    data: Array.isArray(payload.data) ? payload.data : [payload.data],
+  }
+}
+
+export async function createExtendedAdminResource(
+  path: string,
+  input: Record<string, unknown>,
+  onUnauthorized: () => void,
+  method: 'POST' | 'PUT' = 'POST',
+) {
+  const payload = await authorizedRequest(`/api/admin/${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+    body: JSON.stringify(input),
+  }, onUnauthorized)
+  if (!isRecord(payload) || !('data' in payload)) {
+    throw new ApiClientError('El servidor no confirmó el registro.')
+  }
+  return payload.data
+}
+
+export async function updateExtendedAdminResource(
+  path: string,
+  id: string,
+  input: Record<string, unknown>,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(`/api/admin/${path}/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+    body: JSON.stringify(input),
+  }, onUnauthorized)
+  if (!isRecord(payload) || !('data' in payload)) {
+    throw new ApiClientError('El servidor no confirmó la modificación.')
+  }
+  return payload.data
+}
+
+export async function deleteExtendedAdminResource(
+  path: string,
+  onUnauthorized: () => void,
+) {
+  await authorizedRequest(`/api/admin/${path}`, {
+    method: 'DELETE',
+    headers: { [CSRF_HEADER]: '1' },
+  }, onUnauthorized)
+}
+
 async function fetchAdminInquiries(url: string, onUnauthorized: () => void) {
   const payload = await authorizedRequest(url, { method: 'GET' }, onUnauthorized)
   if (!isAdminInquiriesResponse(payload)) {

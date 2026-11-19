@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { About } from './components/About'
 import { Analytics } from './components/Analytics'
@@ -42,8 +42,13 @@ function PublicSite() {
 
 function LoginRoute() {
   const { isAuthenticated, isCheckingSession } = useAuth()
+  const location = useLocation()
   if (isCheckingSession) return <main className="admin-session-check" role="status">Verificando sesión...</main>
-  return isAuthenticated ? <Navigate to="/admin" replace /> : <AdminLogin />
+  const requestedPath = (location.state as { from?: unknown } | null)?.from
+  const destination = typeof requestedPath === 'string' && requestedPath.startsWith('/admin/')
+    ? requestedPath
+    : '/admin'
+  return isAuthenticated ? <Navigate to={destination} replace /> : <AdminLogin />
 }
 
 function ProtectedAdminLayout() {
@@ -57,7 +62,11 @@ function ProtectedAdminLayout() {
 function LocalDemoRoute() {
   const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   if (!import.meta.env.DEV || !isLocalHost) return <Navigate to="/admin/login" replace />
-  return <AdminDemoPanel />
+  return (
+    <ProtectedRoute>
+      <AdminDemoPanel />
+    </ProtectedRoute>
+  )
 }
 
 export default function App() {

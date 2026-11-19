@@ -24,13 +24,13 @@ import {
 import { CalendarEventForm } from './CalendarEventForm'
 
 type View = 'month' | 'week' | 'day'
-type EventFilter = 'all' | 'deadlines'
+type EventFilter = 'all' | 'deadlines' | 'tasks'
 type FormMode =
   | { kind: 'create'; date: string; eventType: AdminCalendarEvent['eventType'] }
   | { kind: 'edit'; event: AdminCalendarEvent }
 
 const viewLabels: Record<View, string> = { month: 'Mes', week: 'Semana', day: 'Día' }
-const eventFilterLabels: Record<EventFilter, string> = { all: 'Todos', deadlines: 'Vencimientos' }
+const eventFilterLabels: Record<EventFilter, string> = { all: 'Todos', tasks: 'Tareas', deadlines: 'Vencimientos' }
 const dayLabels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 function getToday() {
@@ -76,10 +76,18 @@ function taxDetailsLabel(event: AdminCalendarEvent) {
   return [event.taxType, event.taxAgency, event.taxPeriod].filter(Boolean).join(' · ')
 }
 
-export function AdminCalendar() {
+export function AdminCalendar({
+  initialFilter = 'all',
+  heading = 'Agenda',
+  description = 'Turnos, tareas y vencimientos en un solo lugar.',
+}: {
+  initialFilter?: EventFilter
+  heading?: string
+  description?: string
+}) {
   const { expireSession } = useAuth()
   const [view, setView] = useState<View>('month')
-  const [eventFilter, setEventFilter] = useState<EventFilter>('all')
+  const [eventFilter, setEventFilter] = useState<EventFilter>(initialFilter)
   const [cursor, setCursor] = useState(getToday)
   const [events, setEvents] = useState<AdminCalendarEvent[]>([])
   const [clients, setClients] = useState<AdminCalendarClientOption[]>([])
@@ -95,7 +103,9 @@ export function AdminCalendar() {
   const filteredEvents = useMemo(
     () => eventFilter === 'deadlines'
       ? events.filter((event) => event.eventType === 'deadline')
-      : events,
+      : eventFilter === 'tasks'
+        ? events.filter((event) => event.eventType === 'task')
+        : events,
     [eventFilter, events],
   )
   const range = useMemo(
@@ -197,16 +207,18 @@ export function AdminCalendar() {
   }
 
   function createEventType() {
-    return eventFilter === 'deadlines' ? 'deadline' : 'appointment'
+    if (eventFilter === 'deadlines') return 'deadline'
+    if (eventFilter === 'tasks') return 'task'
+    return 'appointment'
   }
 
   return (
-    <section className="admin-calendar-page" aria-label="Agenda administrativa">
+    <section className="admin-calendar-page" aria-label={heading}>
       <div className="admin-page-heading admin-calendar-heading">
         <div>
           <p className="admin-eyebrow">ORGANIZACIÓN PROFESIONAL</p>
-          <h1>Agenda</h1>
-          <p className="admin-page-description">Turnos, tareas y vencimientos en un solo lugar.</p>
+          <h1>{heading}</h1>
+          <p className="admin-page-description">{description}</p>
         </div>
         <button type="button" className="admin-create-service-button" onClick={() => openCreate(cursor, createEventType())}>
           <Plus size={16} /> Nuevo evento
@@ -321,7 +333,11 @@ export function AdminCalendar() {
       {!loading && filteredEvents.length === 0 && (
         <div className="admin-calendar-empty">
           <CalendarDays size={23} />
-          <p>{eventFilter === 'deadlines' ? 'No hay vencimientos en este período.' : 'No hay eventos en este período.'}</p>
+          <p>{eventFilter === 'deadlines'
+            ? 'No hay vencimientos en este período.'
+            : eventFilter === 'tasks'
+              ? 'No hay tareas en este período.'
+              : 'No hay eventos en este período.'}</p>
           <button type="button" className="admin-text-link" onClick={() => openCreate(cursor, createEventType())}>Agregá el primero</button>
         </div>
       )}

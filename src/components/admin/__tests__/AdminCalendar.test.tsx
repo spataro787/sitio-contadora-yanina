@@ -99,6 +99,40 @@ describe('AdminCalendar', () => {
     expect(screen.getByRole('button', { name: /Pago de IVA/ })).toBeInTheDocument()
   })
 
+  it('shows task events and defaults new work items to task type', async () => {
+    const user = userEvent.setup()
+    const startsAt = new Date().toISOString()
+    const common = {
+      description: '',
+      startsAt,
+      endsAt: null,
+      allDay: false,
+      status: 'pending' as const,
+      clientId: null,
+      clientName: null,
+      reminderType: 'none' as const,
+      customReminderAt: null,
+      taxType: null,
+      taxAgency: null,
+      taxPeriod: null,
+      createdAt: startsAt,
+      updatedAt: startsAt,
+    }
+    mocks.getCalendarEvents.mockResolvedValue([
+      { ...common, id: '98bca63e-dfed-478f-9f4b-5ed1abca24b8', title: 'Turno del cliente', eventType: 'appointment' },
+      { ...common, id: 'e90c9cf3-3ef9-4214-9c31-5e790ef49caf', title: 'Preparar trámite', eventType: 'task' },
+    ])
+
+    render(<MemoryRouter><AdminCalendar initialFilter="tasks" heading="Trabajos y trámites" /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Trabajos y trámites' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Preparar trámite/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Turno del cliente/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Nuevo evento' }))
+    expect(screen.getByLabelText('Tipo')).toHaveValue('task')
+  })
+
   it('creates a deadline with optional tax details from the deadline filter', async () => {
     const user = userEvent.setup()
     const startsAt = new Date().toISOString()

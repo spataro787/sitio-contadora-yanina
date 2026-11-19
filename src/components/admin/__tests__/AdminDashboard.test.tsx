@@ -59,4 +59,32 @@ describe('AdminDashboard', () => {
     expect(await screen.findByText('Presentación de IVA')).toBeInTheDocument()
     expect(screen.getByText('IVA · ARCA · 2026-10')).toBeInTheDocument()
   })
+
+  it('shows pending tasks and appointments from the agenda', async () => {
+    const startsAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()
+    mocks.getCalendarEvents.mockResolvedValue([{
+      id: '98bca63e-dfed-478f-9f4b-5ed1abca24b8',
+      title: 'Revisar documentación',
+      description: '',
+      eventType: 'task',
+      startsAt,
+      endsAt: null,
+      allDay: true,
+      status: 'pending',
+      clientId: null,
+      clientName: null,
+      reminderType: 'none',
+      customReminderAt: null,
+      taxType: null,
+      taxAgency: null,
+      taxPeriod: null,
+      createdAt: startsAt,
+      updatedAt: startsAt,
+    }])
+
+    render(<MemoryRouter><AdminDashboard /></MemoryRouter>)
+
+    expect(await screen.findByText('Revisar documentación')).toBeInTheDocument()
+    expect(screen.getByText('Tarea')).toBeInTheDocument()
+  })
 })
