@@ -66,9 +66,9 @@ html[data-theme='dark'] .admin-login-page {
 .admin-login-title,
 .admin-content h1,
 .admin-content h2,
-.demo-page-heading h1,
-.demo-empty-panel h2,
-.demo-form-modal h2 {
+.admin-module-heading h1,
+.admin-module-empty h2,
+.admin-module-form h2 {
   color: var(--color-champagne);
 }
 
@@ -217,107 +217,18 @@ html[data-theme='dark'] .admin-login-page {
   background-color: var(--color-surface-alt);
 }
 
-.demo-admin-shell {
-  --demo-bg: var(--color-cream);
-  --demo-sidebar: var(--color-surface);
-  --demo-panel: var(--color-surface);
-  --demo-raised: var(--color-surface-alt);
-  --demo-border: var(--color-border);
-  --demo-text: var(--color-ink);
-  --demo-muted: var(--color-muted);
-  --demo-gold: var(--color-champagne);
-  --demo-teal: var(--color-champagne);
-  background: var(--color-cream);
-  color: var(--color-ink);
-}
-
-.demo-admin-shell .admin-sidebar,
-.demo-admin-shell .admin-topbar,
-.demo-admin-shell .demo-safety-banner,
-.demo-admin-shell .demo-empty-panel,
-.demo-admin-shell .demo-form-modal {
-  border-color: var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-
-.demo-admin-shell .admin-sidebar-brand strong,
-.demo-admin-shell .admin-sidebar-user strong,
-.demo-admin-shell .admin-breadcrumb strong,
-.demo-admin-shell .demo-page-heading h1,
-.demo-admin-shell .demo-empty-panel h2,
-.demo-admin-shell .demo-form-modal h2 {
-  color: var(--color-ink);
-}
-
-.demo-admin-shell .admin-sidebar-brand small,
-.demo-admin-shell .admin-sidebar-user small,
-.demo-admin-shell .admin-breadcrumb,
-.demo-admin-shell .demo-page-heading p,
-.demo-admin-shell .demo-empty-panel p,
-.demo-admin-shell .demo-form-modal > p {
-  color: var(--color-muted);
-}
-
-.demo-admin-shell .admin-nav-link { color: var(--color-muted); }
-.demo-admin-shell .admin-nav-link:hover,
-.demo-admin-shell .admin-nav-link.is-active {
-  border-color: var(--color-border);
-  background: var(--color-surface-alt);
-  color: var(--color-ink);
-}
-
-.demo-admin-shell .admin-nav-link.is-active svg,
-.demo-admin-shell .demo-empty-panel > svg,
-.demo-admin-shell .admin-dashboard-mark,
-.demo-admin-shell .demo-local-indicator {
-  color: var(--color-champagne);
-}
-
-.demo-admin-shell .demo-page-heading h1,
-.demo-admin-shell .demo-empty-panel h2,
-.demo-admin-shell .demo-form-modal h2 {
-  color: var(--color-champagne);
-}
-
-.demo-admin-shell .admin-topbar { background: var(--color-surface); }
-.demo-admin-shell .demo-safety-banner {
-  border-color: var(--color-border);
-  background: var(--color-surface-alt);
-}
-
-.demo-admin-shell .demo-form-label input,
-.demo-admin-shell .demo-form-label textarea,
-.demo-admin-shell .demo-form-label select {
-  border-color: var(--color-border);
-  background: var(--color-cream);
-  color: var(--color-ink);
-}
-
-.demo-admin-shell .demo-form-label input:focus,
-.demo-admin-shell .demo-form-label textarea:focus,
-.demo-admin-shell .demo-form-label select:focus {
-  border-color: var(--color-champagne);
-  outline: 2px solid rgb(var(--color-accent-rgb) / 18%);
-}
-
-.demo-admin-shell .demo-pending-note,
-.demo-admin-shell .demo-inline-notice {
-  border-color: var(--color-border);
-  background: var(--color-surface-alt);
-  color: var(--color-ink);
-}
-
-.demo-inline-notice {
+.admin-module-feedback {
   border: 1px solid;
   border-radius: 9px;
   margin: 18px 0 0;
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
   padding: 12px 14px;
   font-size: 12px;
   line-height: 1.6;
 }
 
-.demo-page-heading {
+.admin-module-heading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -325,18 +236,18 @@ html[data-theme='dark'] .admin-login-page {
   margin: 4px 0 22px;
 }
 
-.demo-page-heading h1 {
+.admin-module-heading h1 {
   margin: 8px 0 0;
   font: 500 clamp(26px, 4vw, 36px)/1.2 'Playfair Display', serif;
 }
 
-.demo-page-heading p:not(.admin-eyebrow) {
+.admin-module-heading p:not(.admin-eyebrow) {
   margin: 9px 0 0;
   font-size: 12px;
   line-height: 1.6;
 }
 
-.demo-safety-banner {
+.admin-module-banner {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 12px;
@@ -346,7 +257,7 @@ html[data-theme='dark'] .admin-login-page {
   font-size: 11px;
 }
 
-.demo-empty-panel {
+.admin-module-empty {
   display: grid;
   min-height: 280px;
   justify-items: center;
@@ -359,30 +270,10 @@ html[data-theme='dark'] .admin-login-page {
   text-align: center;
 }
 
-.demo-empty-panel h2 { margin: 0; font-size: 16px; }
-.demo-empty-panel p { max-width: 520px; margin: 0; font-size: 12px; line-height: 1.7; }
+.admin-module-empty h2 { margin: 0; font-size: 16px; }
+.admin-module-empty p { max-width: 520px; margin: 0; font-size: 12px; line-height: 1.7; }
 
-.demo-pending-note {
-  margin-top: 14px;
-  border: 1px solid;
-  border-radius: 9px;
-  padding: 12px 14px;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.demo-modal-backdrop {
-  position: fixed;
-  z-index: 80;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  overflow: auto;
-  background: rgb(5 18 15 / 65%);
-  padding: 20px;
-}
-
-.demo-form-modal {
+.admin-module-form {
   position: relative;
   width: min(100%, 560px);
   max-height: min(90vh, 760px);
@@ -390,19 +281,33 @@ html[data-theme='dark'] .admin-login-page {
   border: 1px solid;
   border-radius: 16px;
   padding: 26px;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  display: grid;
+  gap: 14px;
 }
 
-.demo-form-modal h2 { margin: 7px 0 0; font-size: 21px; }
-.demo-form-modal > p { margin: 8px 0 20px; font-size: 12px; line-height: 1.6; }
-.demo-modal-close { position: absolute; top: 16px; right: 16px; display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-ink); cursor: pointer; }
-.demo-form-modal form { display: grid; gap: 14px; }
-.demo-form-label { display: grid; gap: 6px; color: var(--color-ink); font-size: 11px; font-weight: 600; }
-.demo-form-label span { color: #bd4d3e; }
-.demo-form-label input,
-.demo-form-label textarea,
-.demo-form-label select { width: 100%; min-height: 40px; border: 1px solid var(--color-border); border-radius: 8px; padding: 9px 10px; font: inherit; font-weight: 400; }
-.demo-form-label textarea { resize: vertical; }
-.demo-form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 8px; }
+.admin-module-form h2 { margin: 7px 0 0; font-size: 21px; }
+.admin-module-form > p { margin: 8px 0 20px; font-size: 12px; line-height: 1.6; }
+.admin-module-field { display: grid; gap: 6px; color: var(--color-ink); font-size: 11px; font-weight: 600; }
+.admin-module-field input,
+.admin-module-field textarea,
+.admin-module-field select { width: 100%; min-height: 40px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-cream); color: var(--color-ink); padding: 9px 10px; font: inherit; font-weight: 400; }
+.admin-module-field input:focus,
+.admin-module-field textarea:focus,
+.admin-module-field select:focus {
+  border-color: var(--color-champagne);
+  outline: 2px solid rgb(var(--color-accent-rgb) / 18%);
+}
+.admin-module-field textarea { resize: vertical; }
+.admin-module-form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 8px; }
+.admin-module-banner,
+.admin-module-empty {
+  border-color: var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+}
 
 @media (max-width: 620px) {
   .admin-login-theme { top: 18px; right: 16px; }
@@ -410,7 +315,7 @@ html[data-theme='dark'] .admin-login-page {
   .admin-topbar-greeting { display: none; }
   .theme-toggle span { display: none; }
   .theme-toggle { width: 38px; padding: 0; }
-  .demo-page-heading { align-items: flex-start; flex-direction: column; }
-  .demo-page-heading .admin-submit-button { align-self: stretch; }
-  .demo-form-modal { padding: 23px 18px; }
+  .admin-module-heading { align-items: flex-start; flex-direction: column; }
+  .admin-module-heading .admin-submit-button { align-self: stretch; }
+  .admin-module-form { padding: 23px 18px; }
 }

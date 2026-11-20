@@ -14,11 +14,11 @@ function SessionStatus() {
 }
 
 describe('AuthProvider', () => {
-  it('verifies the authenticated session on the local demo route', async () => {
+  it('verifies the authenticated session on the admin route', async () => {
     const fetch = vi.spyOn(window, 'fetch').mockRejectedValue(new Error('Offline test'))
 
     render(
-      <MemoryRouter initialEntries={['/admin/demo']}>
+      <MemoryRouter initialEntries={['/admin']}>
         <AuthProvider><SessionStatus /></AuthProvider>
       </MemoryRouter>,
     )

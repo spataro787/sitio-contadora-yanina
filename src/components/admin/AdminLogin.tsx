@@ -116,12 +116,6 @@ export function AdminLogin() {
           <LockKeyhole size={14} />
           <span>Acceso privado y protegido</span>
         </div>
-        {import.meta.env.DEV &&
-          (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
-            <Link to="/admin/demo" className="admin-demo-entry">
-              Acceder al panel administrativo DEMO
-            </Link>
-          )}
       </section>
 
       <p className="admin-login-footer">Yanina Spataro <span>·</span> Panel privado</p>

@@ -1,3 +1,4 @@
+
 const CSRF_HEADER = 'X-CSRF-Protection'
 
 export type AdminUser = {
@@ -161,11 +162,13 @@ export async function loginAdmin(email: string, password: string) {
   if (!isAdminSessionResponse(payload)) {
     throw new ApiClientError('El servidor devolvió una respuesta de inicio de sesión no válida.')
   }
+
   return payload.data
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
   let payload: unknown
+
   try {
     payload = await requestJson('/api/auth/session', { method: 'GET' })
   } catch (error) {
@@ -176,6 +179,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   if (!isAdminSessionResponse(payload)) {
     throw new ApiClientError('El servidor devolvió una respuesta de sesión no válida.')
   }
+
   return payload.data
 }
 
@@ -197,16 +201,24 @@ export function getAdminInquiries(
   onUnauthorized: () => void,
 ) {
   const query = new URLSearchParams({ page: String(page), limit: String(limit) })
+
   if (status) query.set('status', status)
+
   const url = `/api/admin/inquiries?${query.toString()}`
   const existingRequest = inFlightInquiryRequests.get(url)
+
   if (existingRequest) return existingRequest
 
   const request = fetchAdminInquiries(url, onUnauthorized)
+
   inFlightInquiryRequests.set(url, request)
+
   void request.finally(() => {
-    if (inFlightInquiryRequests.get(url) === request) inFlightInquiryRequests.delete(url)
+    if (inFlightInquiryRequests.get(url) === request) {
+      inFlightInquiryRequests.delete(url)
+    }
   }).catch(() => undefined)
+
   return request
 }
 
@@ -219,7 +231,10 @@ export async function updateAdminInquiryStatus(
     `/api/admin/inquiries/${encodeURIComponent(inquiryId)}/status`,
     {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        [CSRF_HEADER]: '1',
+      },
       body: JSON.stringify({ status }),
     },
     onUnauthorized,
@@ -228,20 +243,29 @@ export async function updateAdminInquiryStatus(
   if (!isStatusUpdateResponse(payload)) {
     throw new ApiClientError('El servidor devolvió una respuesta de actualización no válida.')
   }
+
   return payload.data
 }
 
 export async function getAdminServices(onUnauthorized: () => void) {
   const payload = await authorizedRequest('/api/admin/services', { method: 'GET' }, onUnauthorized)
+
   if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminService)) {
     throw new ApiClientError('El servidor devolvió una respuesta de servicios no válida.')
   }
+
   return payload.data
 }
 
 export async function getAdminClients(page: number, limit: number, onUnauthorized: () => void) {
   const query = new URLSearchParams({ page: String(page), limit: String(limit) })
-  const payload = await authorizedRequest(`/api/admin/clients?${query}`, { method: 'GET' }, onUnauthorized)
+
+  const payload = await authorizedRequest(
+    `/api/admin/clients?${query}`,
+    { method: 'GET' },
+    onUnauthorized,
+  )
+
   if (
     !isRecord(payload) ||
     !Array.isArray(payload.data) ||
@@ -252,6 +276,7 @@ export async function getAdminClients(page: number, limit: number, onUnauthorize
   ) {
     throw new ApiClientError('El servidor devolvió una respuesta de clientes no válida.')
   }
+
   return payload.data
 }
 
@@ -264,9 +289,11 @@ export async function createAdminClient(
     headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
     body: JSON.stringify(input),
   }, onUnauthorized)
+
   if (!isRecord(payload) || !isAdminClient(payload.data)) {
     throw new ApiClientError('El servidor devolvió una respuesta de cliente no válida.')
   }
+
   return payload.data
 }
 
@@ -280,9 +307,11 @@ export async function updateAdminClient(
     headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
     body: JSON.stringify(input),
   }, onUnauthorized)
+
   if (!isRecord(payload) || !isAdminClient(payload.data)) {
     throw new ApiClientError('El servidor devolvió una respuesta de cliente no válida.')
   }
+
   return payload.data
 }
 
@@ -292,9 +321,11 @@ export async function getClientTaxObligations(clientId: string, onUnauthorized: 
     { method: 'GET' },
     onUnauthorized,
   )
+
   if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminTaxObligation)) {
     throw new ApiClientError('El servidor devolvió una respuesta de obligaciones no válida.')
   }
+
   return payload.data
 }
 
@@ -312,9 +343,11 @@ export async function createClientTaxObligations(
     },
     onUnauthorized,
   )
+
   if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminTaxObligationDefinition)) {
     throw new ApiClientError('El servidor devolvió una respuesta de obligaciones no válida.')
   }
+
   return payload.data
 }
 
@@ -339,9 +372,11 @@ export async function createTaxObligationPeriod(
     },
     onUnauthorized,
   )
+
   if (!isRecord(payload) || !isAdminTaxObligationPeriod(payload.data)) {
     throw new ApiClientError('El servidor devolvió una respuesta de período no válida.')
   }
+
   return payload.data
 }
 
@@ -360,9 +395,11 @@ export async function updateTaxObligationPeriod(
     },
     onUnauthorized,
   )
+
   if (!isRecord(payload) || !isAdminTaxObligationPeriod(payload.data)) {
     throw new ApiClientError('El servidor devolvió una respuesta de período no válida.')
   }
+
   return payload.data
 }
 
@@ -376,9 +413,11 @@ export async function getTaxObligationPeriodHistory(
     { method: 'GET' },
     onUnauthorized,
   )
+
   if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminTaxObligationHistory)) {
     throw new ApiClientError('El servidor devolvió una respuesta de historial no válida.')
   }
+
   return payload.data
 }
 
@@ -391,6 +430,7 @@ export async function createAdminService(
     headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
     body: JSON.stringify(input),
   }, onUnauthorized)
+
   return readServiceResponse(payload)
 }
 
@@ -404,6 +444,7 @@ export async function updateAdminService(
     headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
     body: JSON.stringify(input),
   }, onUnauthorized)
+
   return readServiceResponse(payload)
 }
 
@@ -421,6 +462,7 @@ export async function setAdminServiceActive(
     },
     onUnauthorized,
   )
+
   return readServiceResponse(payload)
 }
 
@@ -430,14 +472,17 @@ export async function getCalendarEvents(
   onUnauthorized: () => void,
 ) {
   const query = new URLSearchParams({ from, to })
+
   const payload = await authorizedRequest(
     `/api/admin/calendar/events?${query.toString()}`,
     { method: 'GET' },
     onUnauthorized,
   )
+
   if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isCalendarEvent)) {
     throw new ApiClientError('El servidor devolvió una respuesta de agenda no válida.')
   }
+
   return payload.data
 }
 
@@ -447,6 +492,7 @@ export async function getCalendarClientOptions(onUnauthorized: () => void) {
     { method: 'GET' },
     onUnauthorized,
   )
+
   if (
     !isRecord(payload) ||
     !Array.isArray(payload.data) ||
@@ -454,6 +500,7 @@ export async function getCalendarClientOptions(onUnauthorized: () => void) {
   ) {
     throw new ApiClientError('El servidor devolvió una respuesta de clientes no válida.')
   }
+
   return payload.data
 }
 
@@ -466,6 +513,7 @@ export async function createCalendarEvent(
     headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
     body: JSON.stringify(input),
   }, onUnauthorized)
+
   return readCalendarEventResponse(payload)
 }
 
@@ -483,6 +531,7 @@ export async function updateCalendarEvent(
     },
     onUnauthorized,
   )
+
   return readCalendarEventResponse(payload)
 }
 
@@ -500,9 +549,11 @@ export async function getAdminNotifications(onUnauthorized: () => void) {
     { method: 'GET' },
     onUnauthorized,
   )
+
   if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminNotification)) {
     throw new ApiClientError('El servidor devolvió una respuesta de notificaciones no válida.')
   }
+
   return payload.data
 }
 
@@ -515,6 +566,7 @@ export async function markAdminNotificationRead(id: string, onUnauthorized: () =
     },
     onUnauthorized,
   )
+
   if (
     !isRecord(payload) ||
     !isRecord(payload.data) ||
@@ -530,9 +582,11 @@ export async function getExtendedAdminResource(
   onUnauthorized: () => void,
 ): Promise<{ data: unknown[]; pagination?: { page: number; limit: number } }> {
   const payload = await authorizedRequest(`/api/admin/${path}`, { method: 'GET' }, onUnauthorized)
+
   if (!isRecord(payload) || (!Array.isArray(payload.data) && !isRecord(payload.data))) {
     throw new ApiClientError('El servidor devolvió una respuesta no válida.')
   }
+
   return {
     data: Array.isArray(payload.data) ? payload.data : [payload.data],
   }
@@ -549,9 +603,11 @@ export async function createExtendedAdminResource(
     headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
     body: JSON.stringify(input),
   }, onUnauthorized)
+
   if (!isRecord(payload) || !('data' in payload)) {
     throw new ApiClientError('El servidor no confirmó el registro.')
   }
+
   return payload.data
 }
 
@@ -566,9 +622,11 @@ export async function updateExtendedAdminResource(
     headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
     body: JSON.stringify(input),
   }, onUnauthorized)
+
   if (!isRecord(payload) || !('data' in payload)) {
     throw new ApiClientError('El servidor no confirmó la modificación.')
   }
+
   return payload.data
 }
 
@@ -584,19 +642,21 @@ export async function deleteExtendedAdminResource(
 
 async function fetchAdminInquiries(url: string, onUnauthorized: () => void) {
   const payload = await authorizedRequest(url, { method: 'GET' }, onUnauthorized)
+
   if (!isAdminInquiriesResponse(payload)) {
     throw new ApiClientError('El servidor devolvió una respuesta de consultas no válida.')
   }
+
   return payload
 }
 
 async function authorizedRequest(url: string, init: RequestInit, onUnauthorized: () => void) {
-  const payload = await requestJson(url, init, onUnauthorized)
-  return payload
+  return requestJson(url, init, onUnauthorized)
 }
 
 async function requestJson(url: string, init: RequestInit, onUnauthorized?: () => void) {
   let response: Response
+
   try {
     response = await fetch(url, {
       ...init,
@@ -611,9 +671,11 @@ async function requestJson(url: string, init: RequestInit, onUnauthorized?: () =
   }
 
   const payload: unknown = await response.json().catch(() => null)
+
   if (response.status === 401) {
     onUnauthorized?.()
     const apiError = readApiError(payload)
+
     throw new ApiClientError(
       apiError?.message ?? 'Tu sesión venció. Volvé a iniciar sesión.',
       response.status,
@@ -623,12 +685,14 @@ async function requestJson(url: string, init: RequestInit, onUnauthorized?: () =
 
   if (!response.ok) {
     const apiError = readApiError(payload)
+
     throw new ApiClientError(
       apiError?.message ?? 'No se pudo completar la solicitud. Intentá nuevamente.',
       response.status,
       apiError?.code,
     )
   }
+
   return payload
 }
 
@@ -636,6 +700,7 @@ function readServiceResponse(payload: unknown) {
   if (!isRecord(payload) || !isAdminService(payload.data)) {
     throw new ApiClientError('El servidor devolvió una respuesta de servicio no válida.')
   }
+
   return payload.data
 }
 
@@ -643,11 +708,13 @@ function readCalendarEventResponse(payload: unknown) {
   if (!isRecord(payload) || !isCalendarEvent(payload.data)) {
     throw new ApiClientError('El servidor devolvió una respuesta de evento no válida.')
   }
+
   return payload.data
 }
 
 function isCalendarEvent(value: unknown): value is AdminCalendarEvent {
   if (!isRecord(value)) return false
+
   return typeof value.id === 'string' &&
     typeof value.title === 'string' &&
     typeof value.description === 'string' &&
@@ -669,6 +736,7 @@ function isCalendarEvent(value: unknown): value is AdminCalendarEvent {
 
 function isAdminClient(value: unknown): value is AdminClient {
   if (!isRecord(value)) return false
+
   return typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     (typeof value.email === 'string' || value.email === null) &&
@@ -680,6 +748,7 @@ function isAdminClient(value: unknown): value is AdminClient {
 
 function isAdminTaxObligationDefinition(value: unknown): value is Omit<AdminTaxObligation, 'periods'> {
   if (!isRecord(value)) return false
+
   return typeof value.id === 'string' &&
     typeof value.clientId === 'string' &&
     typeof value.name === 'string' &&
@@ -698,6 +767,7 @@ function isAdminTaxObligation(value: unknown): value is AdminTaxObligation {
 
 function isAdminTaxObligationPeriod(value: unknown): value is AdminTaxObligationPeriod {
   if (!isRecord(value)) return false
+
   return typeof value.id === 'string' &&
     typeof value.clientId === 'string' &&
     typeof value.obligationId === 'string' &&
@@ -717,6 +787,7 @@ function isAdminTaxObligationHistory(value: unknown): value is AdminTaxObligatio
   if (!isRecord(value) || !isTaxPeriodSnapshot(value.previousValues) || !isTaxPeriodSnapshot(value.newValues)) {
     return false
   }
+
   return typeof value.id === 'string' &&
     typeof value.periodId === 'string' &&
     typeof value.changedBy === 'string' &&
@@ -726,6 +797,7 @@ function isAdminTaxObligationHistory(value: unknown): value is AdminTaxObligatio
 
 function isTaxPeriodSnapshot(value: unknown): value is AdminTaxObligationHistory['previousValues'] {
   if (!isRecord(value)) return false
+
   return typeof value.period === 'string' &&
     (typeof value.dueDate === 'string' || value.dueDate === null) &&
     (typeof value.presentedOn === 'string' || value.presentedOn === null) &&
@@ -743,6 +815,7 @@ function isTaxObligationPeriodStatus(value: unknown): value is AdminTaxObligatio
 
 function isAdminNotification(value: unknown): value is AdminNotification {
   if (!isRecord(value)) return false
+
   return typeof value.id === 'string' &&
     typeof value.eventId === 'string' &&
     typeof value.eventTitle === 'string' &&
@@ -770,6 +843,7 @@ function isCalendarReminderType(value: unknown): value is AdminCalendarEvent['re
 
 function readApiError(payload: unknown): ApiErrorResponse['error'] | null {
   if (!isRecord(payload) || !('error' in payload) || !isRecord(payload.error)) return null
+
   return {
     code: typeof payload.error.code === 'string' ? payload.error.code : undefined,
     message: typeof payload.error.message === 'string' ? payload.error.message : undefined,
@@ -778,7 +852,9 @@ function readApiError(payload: unknown): ApiErrorResponse['error'] | null {
 
 function isAdminSessionResponse(payload: unknown): payload is { data: AdminSession } {
   if (!isRecord(payload) || !isRecord(payload.data) || !isRecord(payload.data.admin)) return false
+
   const { admin, expiresIn } = payload.data
+
   return typeof admin.id === 'string' &&
     (typeof admin.name === 'string' || admin.name === null) &&
     typeof admin.email === 'string' &&
@@ -789,6 +865,7 @@ function isAdminSessionResponse(payload: unknown): payload is { data: AdminSessi
 
 function isAdminInquiriesResponse(payload: unknown): payload is AdminInquiriesResponse {
   if (!isRecord(payload) || !Array.isArray(payload.data) || !isRecord(payload.pagination)) return false
+
   return Number.isInteger(payload.pagination.page) &&
     Number.isInteger(payload.pagination.limit) &&
     payload.data.every(isAdminInquiry)
@@ -796,6 +873,7 @@ function isAdminInquiriesResponse(payload: unknown): payload is AdminInquiriesRe
 
 function isAdminInquiry(value: unknown): value is AdminInquiry {
   if (!isRecord(value)) return false
+
   return typeof value.id === 'string' &&
     typeof value.subject === 'string' &&
     typeof value.message === 'string' &&
@@ -814,6 +892,7 @@ function isStatusUpdateResponse(payload: unknown): payload is {
   data: { id: string; status: InquiryStatus; updated_at: string }
 } {
   if (!isRecord(payload) || !isRecord(payload.data)) return false
+
   return typeof payload.data.id === 'string' &&
     isInquiryStatus(payload.data.status) &&
     typeof payload.data.updated_at === 'string'
@@ -821,6 +900,7 @@ function isStatusUpdateResponse(payload: unknown): payload is {
 
 function isAdminService(value: unknown): value is AdminService {
   if (!isRecord(value)) return false
+
   return typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     typeof value.description === 'string' &&
