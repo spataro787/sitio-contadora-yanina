@@ -6,7 +6,7 @@ import {
   ApiClientError,
   getCalendarEvents,
   getAdminInquiries,
-  type AdminCalendarEvent,
+  type AdminCalendarFeedItem,
   type AdminInquiry,
 } from '../../services/apiClient'
 import {
@@ -20,8 +20,8 @@ import {
 export function AdminDashboard() {
   const { admin, expireSession } = useAuth()
   const [recentInquiries, setRecentInquiries] = useState<AdminInquiry[]>([])
-  const [upcomingDeadlines, setUpcomingDeadlines] = useState<AdminCalendarEvent[]>([])
-  const [upcomingAgendaItems, setUpcomingAgendaItems] = useState<AdminCalendarEvent[]>([])
+  const [upcomingDeadlines, setUpcomingDeadlines] = useState<AdminCalendarFeedItem[]>([])
+  const [upcomingAgendaItems, setUpcomingAgendaItems] = useState<AdminCalendarFeedItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [calendarLoading, setCalendarLoading] = useState(true)

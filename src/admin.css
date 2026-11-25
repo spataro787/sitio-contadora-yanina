@@ -2893,6 +2893,17 @@
     border-left-color: #a66c51;
     background: #fbefea;
   }
+  .admin-calendar-event-chip.event-holiday {
+  border-left-color: #b45d5d;
+  background: #f8eaea;
+  color: #813f3f;
+}
+
+.admin-calendar-event-chip.event-holiday.holiday-non-working {
+  border-left-color: #279b9a;
+  background: #e7f5f3;
+  color: #176d6c;
+}
 
   .admin-calendar-event-chip.status-completed {
     opacity: .65;
@@ -3013,6 +3024,15 @@
   .admin-calendar-agenda-day li.event-deadline {
     border-left-color: #a66c51;
   }
+  .admin-calendar-agenda-day li.event-holiday {
+  border-left-color: #b45d5d;
+  background: #f8eaea;
+}
+
+.admin-calendar-agenda-day li.event-holiday.holiday-non-working {
+  border-left-color: #279b9a;
+  background: #e7f5f3;
+}
 
   .admin-calendar-agenda-event {
     display: flex;
