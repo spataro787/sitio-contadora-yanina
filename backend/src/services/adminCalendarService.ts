@@ -1,3 +1,4 @@
+
 import {
   createCalendarEvent as insertCalendarEvent,
   deleteCalendarEvent as deleteCalendarEventRecord,
@@ -9,6 +10,9 @@ import {
   updateCalendarEvent as updateCalendarEventRecord,
 } from '../repositories/adminCalendarRepository.js'
 import {
+  listAllTaxObligationDueDates,
+} from '../repositories/adminTaxObligationsRepository.js'
+import {
   createCalendarEventSchema,
   normalizeCalendarEventInput,
   type CalendarEventPatch,
@@ -16,7 +20,42 @@ import {
 
 export async function getCalendarEvents(adminUserId: string, from: string, to: string) {
   await listDueAdminNotifications(adminUserId)
-  return selectCalendarEvents(from, to)
+
+  const [calendarEvents, taxDueDates] = await Promise.all([
+    selectCalendarEvents(from, to),
+    listAllTaxObligationDueDates(from, to),
+  ])
+
+  const taxEvents = taxDueDates.map((item) => {
+    const startsAt = `${item.dueDate}T12:00:00.000Z`
+
+    return {
+      id: `tax-due-${item.id}`,
+      title: `${item.obligationName} — ${item.clientName}`,
+      description: [
+        `CUIT: ${item.cuit}`,
+        `Período: ${item.period}`,
+        `Estado: ${item.status}`,
+        item.observations ? `Observaciones: ${item.observations}` : null,
+      ].filter(Boolean).join('\n'),
+      eventType: 'deadline' as const,
+      startsAt,
+      endsAt: null,
+      allDay: true,
+      status: item.status === 'presented' ? 'completed' as const : 'pending' as const,
+      clientId: item.clientId,
+      clientName: item.clientName,
+      reminderType: 'none' as const,
+      customReminderAt: null,
+      taxType: item.obligationName,
+      taxAgency: null,
+      taxPeriod: item.period,
+      readOnly: true,
+      source: 'tax_obligation' as const,
+    }
+  })
+
+  return [...calendarEvents, ...taxEvents]
 }
 
 export async function createCalendarEvent(

@@ -115,6 +115,16 @@ export type AdminCalendarEvent = {
   updatedAt: string
 }
 
+export type AdminTaxDueDateEvent = Omit<
+  AdminCalendarEvent,
+  'createdAt' | 'updatedAt'
+> & {
+  readOnly: true
+  source: 'tax_obligation'
+}
+
+export type AdminCalendarFeedItem = AdminCalendarEvent | AdminTaxDueDateEvent
+
 export type CalendarEventDraft = Omit<
   AdminCalendarEvent,
   'id' | 'clientName' | 'createdAt' | 'updatedAt'
@@ -479,7 +489,11 @@ export async function getCalendarEvents(
     onUnauthorized,
   )
 
-  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isCalendarEvent)) {
+  if (
+    !isRecord(payload) ||
+    !Array.isArray(payload.data) ||
+    !payload.data.every(isCalendarFeedItem)
+  ) {
     throw new ApiClientError('El servidor devolvió una respuesta de agenda no válida.')
   }
 
@@ -710,6 +724,31 @@ function readCalendarEventResponse(payload: unknown) {
   }
 
   return payload.data
+}
+
+function isCalendarFeedItem(value: unknown): value is AdminCalendarFeedItem {
+  if (!isRecord(value)) return false
+
+  if (value.source === 'tax_obligation') {
+    return value.readOnly === true &&
+      typeof value.id === 'string' &&
+      typeof value.title === 'string' &&
+      typeof value.description === 'string' &&
+      isCalendarEventType(value.eventType) &&
+      typeof value.startsAt === 'string' &&
+      (typeof value.endsAt === 'string' || value.endsAt === null) &&
+      typeof value.allDay === 'boolean' &&
+      isCalendarEventStatus(value.status) &&
+      (typeof value.clientId === 'string' || value.clientId === null) &&
+      (typeof value.clientName === 'string' || value.clientName === null) &&
+      isCalendarReminderType(value.reminderType) &&
+      (typeof value.customReminderAt === 'string' || value.customReminderAt === null) &&
+      (typeof value.taxType === 'string' || value.taxType === null) &&
+      (typeof value.taxAgency === 'string' || value.taxAgency === null) &&
+      (typeof value.taxPeriod === 'string' || value.taxPeriod === null)
+  }
+
+  return isCalendarEvent(value)
 }
 
 function isCalendarEvent(value: unknown): value is AdminCalendarEvent {

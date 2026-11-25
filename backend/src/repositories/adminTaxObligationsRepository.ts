@@ -1,3 +1,4 @@
+
 import { pool } from '../config/database.js'
 import type { Pool, PoolClient } from 'pg'
 import type {
@@ -59,6 +60,41 @@ export async function listTaxObligationPeriods(clientId: string) {
   )
   return result.rows
 }
+
+/**
+ * Obtiene los vencimientos impositivos registrados para todos los clientes
+ * dentro del rango solicitado, incluyendo sus datos de identificación.
+ */
+
+export async function listAllTaxObligationDueDates(from: string, to: string) {
+  const result = await pool.query(
+    `SELECT
+       p.id,
+       o.id AS "obligationId",
+       o.client_id AS "clientId",
+       c.name AS "clientName",
+       c.cuit,
+       o.name AS "obligationName",
+       p.frequency,
+       CASE WHEN p.fiscal_month IS NULL
+         THEN lpad(p.fiscal_year::text, 4, '0')
+         ELSE lpad(p.fiscal_year::text, 4, '0') || '-' || lpad(p.fiscal_month::text, 2, '0')
+       END AS period,
+       to_char(p.due_date, 'YYYY-MM-DD') AS "dueDate",
+       p.status,
+       p.observations
+     FROM tax_obligation_periods p
+     JOIN tax_obligations o ON o.id = p.obligation_id
+     JOIN clients c ON c.id = o.client_id
+     WHERE p.due_date >= $1::date
+       AND p.due_date < $2::date
+     ORDER BY p.due_date, lower(c.name), lower(o.name)`,
+    [from, to],
+  )
+
+  return result.rows
+}
+
 
 export async function findClientTaxObligation(clientId: string, obligationId: string) {
   const result = await pool.query(
