@@ -7,6 +7,7 @@ import {
   listCalendarEvents as selectCalendarEvents,
   listDueAdminNotifications,
   markAdminNotificationRead,
+  refreshDueAdminNotifications,
   updateCalendarEvent as updateCalendarEventRecord,
 } from '../repositories/adminCalendarRepository.js'
 import {
@@ -18,9 +19,7 @@ import {
   type CalendarEventPatch,
 } from '../schemas/adminCalendarSchemas.js'
 
-export async function getCalendarEvents(adminUserId: string, from: string, to: string) {
-  await listDueAdminNotifications(adminUserId)
-
+export async function getCalendarEvents(from: string, to: string) {
   const [calendarEvents, taxDueDates] = await Promise.all([
     selectCalendarEvents(from, to),
     listAllTaxObligationDueDates(from, to),
@@ -102,6 +101,10 @@ export async function getCalendarClientOptions() {
 
 export async function getAdminNotifications(adminUserId: string) {
   return listDueAdminNotifications(adminUserId)
+}
+
+export async function refreshAdminNotifications(adminUserId: string) {
+  return refreshDueAdminNotifications(adminUserId)
 }
 
 export async function readAdminNotification(id: string, adminUserId: string) {

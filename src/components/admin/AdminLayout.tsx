@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ClipboardList,
   FileText,
+  FileClock,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -35,6 +36,7 @@ export function AdminLayout() {
     inquiries: 'Consultas',
     services: 'Servicios',
     clients: 'Clientes',
+    'arca-suggestions': 'Sugerencias ARCA',
     calendar: 'Agenda',
     deadlines: 'Vencimientos',
     work: 'Trabajos y trámites',
@@ -145,6 +147,14 @@ export function AdminLayout() {
             onClick={closeSidebar}
           >
             <CalendarDays size={17} /> Agenda
+          </NavLink>
+
+          <NavLink
+            to="/admin/arca-suggestions"
+            className={({ isActive }) => `admin-nav-link${isActive ? ' is-active' : ''}`}
+            onClick={closeSidebar}
+          >
+            <FileClock size={17} /> Sugerencias ARCA
           </NavLink>
 
           <NavLink

@@ -4,15 +4,27 @@ import {
   clientTaxObligationsParamsSchema,
   createClientTaxObligationsSchema,
   createTaxObligationPeriodSchema,
+  confirmTaxDueDateSuggestionBodySchema,
+  listTaxDueDateSuggestionsQuerySchema,
+  rejectTaxDueDateSuggestionBodySchema,
+  taxDueDateSuggestionIdParamsSchema,
+  taxDueDateSuggestionEventsResponseSchema,
+  taxDueDateSuggestionItemResponseSchema,
+  taxDueDateSuggestionListResponseSchema,
   taxObligationPeriodParamsSchema,
   updateTaxObligationPeriodSchema,
 } from '../schemas/adminTaxObligationSchemas.js'
 import {
+  confirmArcaDueDateSuggestion,
   createClientTaxObligationDefinitions,
   createClientTaxObligationPeriod,
   editClientTaxObligationPeriod,
+  getTaxDueDateSuggestion as loadTaxDueDateSuggestion,
+  getTaxDueDateSuggestionHistory,
+  getTaxDueDateSuggestions as loadTaxDueDateSuggestions,
   getClientTaxObligationPeriodHistory,
   getClientTaxObligations as loadClientTaxObligations,
+  rejectArcaDueDateSuggestion,
 } from '../services/adminTaxObligationsService.js'
 import { ApiError } from '../utils/apiError.js'
 import { parseInput } from '../utils/validate.js'
@@ -69,4 +81,48 @@ export const getTaxObligationPeriodHistory: RequestHandler = async (request, res
   const history = await getClientTaxObligationPeriodHistory(clientId, periodId)
   if (!history) throw new ApiError(404, 'No se encontró el período para ese cliente.', 'TAX_OBLIGATION_PERIOD_NOT_FOUND')
   response.status(200).json({ data: history })
+}
+
+export const getTaxDueDateSuggestions: RequestHandler = async (request, response) => {
+  const filters = parseInput(listTaxDueDateSuggestionsQuerySchema, request.query)
+  const data = await loadTaxDueDateSuggestions(filters)
+  response.status(200).json(taxDueDateSuggestionListResponseSchema.parse({ data }))
+}
+
+export const getTaxDueDateSuggestion: RequestHandler = async (request, response) => {
+  const { id } = parseInput(taxDueDateSuggestionIdParamsSchema, request.params)
+  const data = await loadTaxDueDateSuggestion(id)
+  if (!data) {
+    throw new ApiError(404, 'No se encontró la sugerencia de vencimiento.', 'TAX_DUE_DATE_SUGGESTION_NOT_FOUND')
+  }
+  response.status(200).json(taxDueDateSuggestionItemResponseSchema.parse({ data }))
+}
+
+export const getTaxDueDateSuggestionEvents: RequestHandler = async (request, response) => {
+  const { id } = parseInput(taxDueDateSuggestionIdParamsSchema, request.params)
+  const data = await getTaxDueDateSuggestionHistory(id)
+  if (!data) {
+    throw new ApiError(404, 'No se encontró la sugerencia de vencimiento.', 'TAX_DUE_DATE_SUGGESTION_NOT_FOUND')
+  }
+  response.status(200).json(taxDueDateSuggestionEventsResponseSchema.parse({ data }))
+}
+
+export const postConfirmTaxDueDateSuggestion: RequestHandler = async (request, response) => {
+  const { id } = parseInput(taxDueDateSuggestionIdParamsSchema, request.params)
+  parseInput(confirmTaxDueDateSuggestionBodySchema, request.body ?? {})
+  const data = await confirmArcaDueDateSuggestion(id, getAdminUserId(request))
+  if (!data) {
+    throw new ApiError(404, 'No se encontró la sugerencia de vencimiento.', 'TAX_DUE_DATE_SUGGESTION_NOT_FOUND')
+  }
+  response.status(200).json(taxDueDateSuggestionItemResponseSchema.parse({ data }))
+}
+
+export const postRejectTaxDueDateSuggestion: RequestHandler = async (request, response) => {
+  const { id } = parseInput(taxDueDateSuggestionIdParamsSchema, request.params)
+  const input = parseInput(rejectTaxDueDateSuggestionBodySchema, request.body ?? {})
+  const data = await rejectArcaDueDateSuggestion(id, getAdminUserId(request), input)
+  if (!data) {
+    throw new ApiError(404, 'No se encontró la sugerencia de vencimiento.', 'TAX_DUE_DATE_SUGGESTION_NOT_FOUND')
+  }
+  response.status(200).json(taxDueDateSuggestionItemResponseSchema.parse({ data }))
 }

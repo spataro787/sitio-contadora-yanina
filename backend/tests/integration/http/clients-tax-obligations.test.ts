@@ -15,6 +15,12 @@ const mocks = vi.hoisted(() => ({
   findTaxObligationPeriod: vi.fn(),
   updateTaxObligationPeriod: vi.fn(),
   listTaxObligationPeriodHistory: vi.fn(),
+  listTaxDueDateSuggestions: vi.fn(),
+  listTaxDueDateSuggestionEvents: vi.fn(),
+  findTaxDueDateSuggestion: vi.fn(),
+  createArcaDueDateSuggestion: vi.fn(),
+  confirmArcaDueDateSuggestion: vi.fn(),
+  rejectArcaDueDateSuggestion: vi.fn(),
 }))
 
 vi.mock('../../../src/repositories/clientsRepository.js', () => ({
@@ -33,8 +39,13 @@ vi.mock('../../../src/repositories/adminTaxObligationsRepository.js', () => ({
   findTaxObligationPeriod: mocks.findTaxObligationPeriod,
   updateTaxObligationPeriod: mocks.updateTaxObligationPeriod,
   listTaxObligationPeriodHistory: mocks.listTaxObligationPeriodHistory,
+  listTaxDueDateSuggestions: mocks.listTaxDueDateSuggestions,
+  listTaxDueDateSuggestionEvents: mocks.listTaxDueDateSuggestionEvents,
+  findTaxDueDateSuggestion: mocks.findTaxDueDateSuggestion,
+  createArcaDueDateSuggestion: mocks.createArcaDueDateSuggestion,
+  confirmArcaDueDateSuggestion: mocks.confirmArcaDueDateSuggestion,
+  rejectArcaDueDateSuggestion: mocks.rejectArcaDueDateSuggestion,
 }))
-
 vi.mock('../../../src/repositories/adminUsersRepository.js', () => ({
   findAdminByEmail: vi.fn(),
   findAdminById: vi.fn(),
@@ -61,6 +72,7 @@ vi.mock('../../../src/repositories/adminCalendarRepository.js', () => ({
   deleteCalendarEvent: vi.fn(),
   listCalendarClientOptions: vi.fn(),
   listDueAdminNotifications: vi.fn(),
+  refreshDueAdminNotifications: vi.fn(),
   markAdminNotificationRead: vi.fn(),
 }))
 
@@ -106,6 +118,44 @@ const period = {
   createdAt: '2026-01-01T10:00:00.000Z',
   updatedAt: '2026-01-01T10:00:00.000Z',
 }
+const dueDateSuggestion = {
+  id: 'fe8ce70d-c8f9-4c65-89a8-48ad404a44d1',
+  clientId,
+  clientName: 'KANQUI SAS',
+  obligationId,
+  obligationName: 'DDJJ IVA',
+  frequency: 'monthly',
+  fiscalYear: 2026,
+  fiscalMonth: 3,
+  suggestedDueDate: '2026-04-15',
+  source: 'arca_official',
+  sourceUrl: 'https://www.arca.gob.ar/vencimientos/',
+  sourceRecordKey: 'arca-iva-2026-03',
+  sourceData: { fecha: '2026-04-15' },
+  consultedAt: '2026-04-01T10:00:00.000Z',
+  status: 'pending',
+  reviewedBy: null,
+  reviewedAt: null,
+  reviewNotes: '',
+  confirmedPeriodId: null,
+  createdAt: '2026-04-01T10:00:00.000Z',
+  updatedAt: '2026-04-01T10:00:00.000Z',
+}
+const dueDateSuggestionEvent = {
+  id: '6490db80-ddf2-4c81-b99f-45ea6f38a9bb',
+  suggestionId: dueDateSuggestion.id,
+  clientId,
+  eventType: 'created',
+  actorType: 'system',
+  actorAdminId: null,
+  actorAdminEmail: null,
+  occurredAt: '2026-04-01T10:00:00.000Z',
+  previousStatus: null,
+  newStatus: 'pending',
+  relatedSuggestionId: null,
+  periodId: null,
+  metadata: { sourceRecordKey: 'arca-iva-2026-03' },
+}
 
 function sessionCookie() {
   const token = jwt.sign({ role: 'admin' }, env.SESSION_SECRET, {
@@ -118,7 +168,7 @@ function sessionCookie() {
   return `${ADMIN_SESSION_COOKIE}=${token}`
 }
 
-function adminRequest(method: 'get' | 'post' | 'patch', path: string) {
+function adminRequest(method: 'get' | 'post' | 'patch' | 'put', path: string) {
   let call = request(app)[method](path)
     .set('Origin', allowedOrigin)
     .set('Cookie', sessionCookie())
@@ -140,6 +190,23 @@ beforeEach(() => {
   mocks.findTaxObligationPeriod.mockResolvedValue(period)
   mocks.updateTaxObligationPeriod.mockResolvedValue(period)
   mocks.listTaxObligationPeriodHistory.mockResolvedValue([])
+  mocks.listTaxDueDateSuggestions.mockResolvedValue([dueDateSuggestion])
+  mocks.listTaxDueDateSuggestionEvents.mockResolvedValue([dueDateSuggestionEvent])
+  mocks.findTaxDueDateSuggestion.mockResolvedValue(dueDateSuggestion)
+  mocks.confirmArcaDueDateSuggestion.mockResolvedValue({
+    ...dueDateSuggestion,
+    status: 'confirmed',
+    reviewedBy: adminId,
+    reviewedAt: '2026-04-02T10:00:00.000Z',
+    confirmedPeriodId: periodId,
+  })
+  mocks.rejectArcaDueDateSuggestion.mockResolvedValue({
+    ...dueDateSuggestion,
+    status: 'rejected',
+    reviewedBy: adminId,
+    reviewedAt: '2026-04-02T10:00:00.000Z',
+    reviewNotes: 'Fecha no coincide con documentación.',
+  })
 })
 
 describe('/api/admin/clients and fiscal obligations', () => {
@@ -157,6 +224,15 @@ describe('/api/admin/clients and fiscal obligations', () => {
       .send({ name: 'KANQUI SAS' })
     expect(missingCsrf.status).toBe(403)
     expect(mocks.createClient).not.toHaveBeenCalled()
+  })
+
+  it('requires authentication to read suggestion audit history', async () => {
+    const response = await request(app)
+      .get(`/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}/history`)
+      .set('Origin', allowedOrigin)
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('UNAUTHENTICATED')
+    expect(mocks.listTaxDueDateSuggestionEvents).not.toHaveBeenCalled()
   })
 
   it('registers a client without requiring invented email or phone values', async () => {
@@ -234,4 +310,65 @@ describe('/api/admin/clients and fiscal obligations', () => {
     expect(history.status).toBe(200)
     expect(history.body).toEqual({ data: [] })
   })
+
+  it('lists and reads ARCA suggestions with validated optional filters', async () => {
+    const listed = await adminRequest('get', '/api/admin/tax-due-date-suggestions?clientId=' + clientId + '&obligationId=' + obligationId + '&fiscalYear=2026&fiscalMonth=3&status=pending')
+    expect(listed.status).toBe(200)
+    expect(listed.body.data).toEqual([dueDateSuggestion])
+    expect(mocks.listTaxDueDateSuggestions).toHaveBeenCalledWith({
+      clientId,
+      obligationId,
+      fiscalYear: 2026,
+      fiscalMonth: 3,
+      status: 'pending',
+    })
+
+    const found = await adminRequest('get', `/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}`)
+    expect(found.status).toBe(200)
+    expect(found.body.data).toEqual(dueDateSuggestion)
+    expect(mocks.findTaxDueDateSuggestion).toHaveBeenCalledWith(dueDateSuggestion.id)
+
+    const history = await adminRequest('get', `/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}/history`)
+    expect(history.status).toBe(200)
+    expect(history.body.data).toEqual([dueDateSuggestionEvent])
+    expect(mocks.listTaxDueDateSuggestionEvents).toHaveBeenCalledWith(dueDateSuggestion.id)
+  })
+
+  it('confirms suggestions using only the authenticated administrator', async () => {
+    const invalid = await adminRequest('post', `/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}/confirm`)
+      .send({ reviewedBy: 'another-admin', reviewedAt: '2026-04-01T10:00:00Z', confirmedPeriodId: periodId })
+    expect(invalid.status).toBe(400)
+    expect(mocks.confirmArcaDueDateSuggestion).not.toHaveBeenCalled()
+
+    const confirmed = await adminRequest('post', `/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}/confirm`)
+      .send({})
+    expect(confirmed.status).toBe(200)
+    expect(confirmed.body.data).toMatchObject({
+      status: 'confirmed',
+      reviewedBy: adminId,
+      confirmedPeriodId: periodId,
+    })
+    expect(mocks.confirmArcaDueDateSuggestion).toHaveBeenCalledWith(dueDateSuggestion.id, adminId)
+  })
+
+  it('rejects suggestions with notes and does not expose an HTTP endpoint to create official suggestions', async () => {
+    const rejected = await adminRequest('post', `/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}/reject`)
+      .send({ reviewNotes: 'Fecha no coincide con documentación.' })
+    expect(rejected.status).toBe(200)
+    expect(rejected.body.data).toMatchObject({
+      status: 'rejected',
+      reviewedBy: adminId,
+      reviewNotes: 'Fecha no coincide con documentación.',
+    })
+    expect(mocks.rejectArcaDueDateSuggestion).toHaveBeenCalledWith(
+      dueDateSuggestion.id,
+      adminId,
+      'Fecha no coincide con documentación.',
+    )
+
+    const createAttempt = await adminRequest('post', '/api/admin/tax-due-date-suggestions')
+      .send({ ...dueDateSuggestion, status: 'pending', source: 'arca_official' })
+    expect(createAttempt.status).toBe(404)
+  })
+
 })

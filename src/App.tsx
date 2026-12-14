@@ -19,6 +19,7 @@ import { ProtectedRoute } from './components/admin/ProtectedRoute'
 import { AdminInquiries } from './components/admin/AdminInquiries'
 import { AdminCalendar } from './components/admin/AdminCalendar'
 import { AdminClients } from './components/admin/AdminClients'
+import { AdminTaxDueDateSuggestions } from './components/admin/AdminTaxDueDateSuggestions'
 import { ExtendedAdminModule } from './components/admin/ExtendedAdminModule'
 import { siteConfig } from './data/siteConfig'
 
@@ -80,6 +81,7 @@ export default function App() {
         <Route path="inquiries" element={<AdminInquiries />} />
         <Route path="services" element={<AdminServices />} />
         <Route path="clients" element={<AdminClients />} />
+        <Route path="arca-suggestions" element={<AdminTaxDueDateSuggestions />} />
         <Route path="calendar" element={<AdminCalendar />} />
         <Route
           path="deadlines"

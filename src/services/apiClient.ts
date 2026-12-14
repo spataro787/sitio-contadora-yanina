@@ -95,6 +95,52 @@ export type AdminTaxObligationHistory = {
   changedAt: string
 }
 
+export type AdminTaxDueDateSuggestionStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'rejected'
+  | 'superseded'
+
+export type AdminTaxDueDateSuggestion = {
+  id: string
+  clientId: string
+  clientName: string
+  obligationId: string
+  obligationName: string
+  frequency: 'monthly' | 'annual'
+  fiscalYear: number
+  fiscalMonth: number | null
+  suggestedDueDate: string
+  source: 'arca_official'
+  sourceUrl: string
+  sourceRecordKey: string | null
+  sourceData: Record<string, unknown>
+  consultedAt: string
+  status: AdminTaxDueDateSuggestionStatus
+  reviewedBy: string | null
+  reviewedAt: string | null
+  reviewNotes: string
+  confirmedPeriodId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type AdminTaxDueDateSuggestionEvent = {
+  id: string
+  suggestionId: string
+  clientId: string
+  eventType: 'created' | 'confirmed' | 'rejected' | 'superseded'
+  actorType: 'admin' | 'system'
+  actorAdminId: string | null
+  actorAdminEmail: string | null
+  occurredAt: string
+  previousStatus: AdminTaxDueDateSuggestionStatus | null
+  newStatus: AdminTaxDueDateSuggestionStatus
+  relatedSuggestionId: string | null
+  periodId: string | null
+  metadata: Record<string, unknown>
+}
+
 export type AdminCalendarEvent = {
   id: string
   title: string
@@ -431,6 +477,104 @@ export async function getTaxObligationPeriodHistory(
   return payload.data
 }
 
+export async function getTaxDueDateSuggestions(
+  filters: { status?: AdminTaxDueDateSuggestionStatus },
+  onUnauthorized: () => void,
+) {
+  const query = new URLSearchParams()
+  if (filters.status) query.set('status', filters.status)
+  const queryString = query.toString()
+  const suffix = queryString ? `?${queryString}` : ''
+  const payload = await authorizedRequest(
+    `/api/admin/tax-due-date-suggestions${suffix}`,
+    { method: 'GET' },
+    onUnauthorized,
+  )
+
+  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isTaxDueDateSuggestion)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de sugerencias ARCA no válida.')
+  }
+
+  return payload.data
+}
+
+export async function getTaxDueDateSuggestion(
+  suggestionId: string,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/tax-due-date-suggestions/${encodeURIComponent(suggestionId)}`,
+    { method: 'GET' },
+    onUnauthorized,
+  )
+
+  if (!isRecord(payload) || !isTaxDueDateSuggestion(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una sugerencia ARCA no válida.')
+  }
+
+  return payload.data
+}
+
+export async function getTaxDueDateSuggestionEvents(
+  suggestionId: string,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/tax-due-date-suggestions/${encodeURIComponent(suggestionId)}/history`,
+    { method: 'GET' },
+    onUnauthorized,
+  )
+
+  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isTaxDueDateSuggestionEvent)) {
+    throw new ApiClientError('El servidor devolvió un historial de sugerencias no válido.')
+  }
+
+  return payload.data
+}
+
+export async function confirmTaxDueDateSuggestion(
+  suggestionId: string,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/tax-due-date-suggestions/${encodeURIComponent(suggestionId)}/confirm`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify({}),
+    },
+    onUnauthorized,
+  )
+
+  if (!isRecord(payload) || !isTaxDueDateSuggestion(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una sugerencia ARCA no válida.')
+  }
+
+  return payload.data
+}
+
+export async function rejectTaxDueDateSuggestion(
+  suggestionId: string,
+  reviewNotes: string,
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/tax-due-date-suggestions/${encodeURIComponent(suggestionId)}/reject`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify({ reviewNotes }),
+    },
+    onUnauthorized,
+  )
+
+  if (!isRecord(payload) || !isTaxDueDateSuggestion(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una sugerencia ARCA no válida.')
+  }
+
+  return payload.data
+}
+
 export async function createAdminService(
   input: { name: string; description: string },
   onUnauthorized: () => void,
@@ -563,6 +707,19 @@ export async function getAdminNotifications(onUnauthorized: () => void) {
     { method: 'GET' },
     onUnauthorized,
   )
+
+  if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminNotification)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de notificaciones no válida.')
+  }
+
+  return payload.data
+}
+
+export async function refreshAdminNotifications(onUnauthorized: () => void) {
+  const payload = await authorizedRequest('/api/admin/calendar/notifications/refresh', {
+    method: 'POST',
+    headers: { [CSRF_HEADER]: '1' },
+  }, onUnauthorized)
 
   if (!isRecord(payload) || !Array.isArray(payload.data) || !payload.data.every(isAdminNotification)) {
     throw new ApiClientError('El servidor devolvió una respuesta de notificaciones no válida.')
@@ -850,6 +1007,55 @@ function isTaxObligationFrequency(value: unknown): value is AdminTaxObligation['
 
 function isTaxObligationPeriodStatus(value: unknown): value is AdminTaxObligationPeriodStatus {
   return value === 'pending' || value === 'in_progress' || value === 'presented'
+}
+
+function isTaxDueDateSuggestionStatus(value: unknown): value is AdminTaxDueDateSuggestionStatus {
+  return value === 'pending' || value === 'confirmed' || value === 'rejected' || value === 'superseded'
+}
+
+function isTaxDueDateSuggestion(value: unknown): value is AdminTaxDueDateSuggestion {
+  if (!isRecord(value) || !isRecord(value.sourceData)) return false
+
+  return typeof value.id === 'string' &&
+    typeof value.clientId === 'string' &&
+    typeof value.clientName === 'string' &&
+    typeof value.obligationId === 'string' &&
+    typeof value.obligationName === 'string' &&
+    isTaxObligationFrequency(value.frequency) &&
+    Number.isInteger(value.fiscalYear) &&
+    (Number.isInteger(value.fiscalMonth) || value.fiscalMonth === null) &&
+    typeof value.suggestedDueDate === 'string' &&
+    value.source === 'arca_official' &&
+    typeof value.sourceUrl === 'string' &&
+    (typeof value.sourceRecordKey === 'string' || value.sourceRecordKey === null) &&
+    typeof value.consultedAt === 'string' &&
+    isTaxDueDateSuggestionStatus(value.status) &&
+    (typeof value.reviewedBy === 'string' || value.reviewedBy === null) &&
+    (typeof value.reviewedAt === 'string' || value.reviewedAt === null) &&
+    typeof value.reviewNotes === 'string' &&
+    (typeof value.confirmedPeriodId === 'string' || value.confirmedPeriodId === null) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+}
+
+function isTaxDueDateSuggestionEvent(value: unknown): value is AdminTaxDueDateSuggestionEvent {
+  if (!isRecord(value) || !isRecord(value.metadata)) return false
+
+  return typeof value.id === 'string' &&
+    typeof value.suggestionId === 'string' &&
+    typeof value.clientId === 'string' &&
+    (value.eventType === 'created' ||
+      value.eventType === 'confirmed' ||
+      value.eventType === 'rejected' ||
+      value.eventType === 'superseded') &&
+    (value.actorType === 'admin' || value.actorType === 'system') &&
+    (typeof value.actorAdminId === 'string' || value.actorAdminId === null) &&
+    (typeof value.actorAdminEmail === 'string' || value.actorAdminEmail === null) &&
+    typeof value.occurredAt === 'string' &&
+    (isTaxDueDateSuggestionStatus(value.previousStatus) || value.previousStatus === null) &&
+    isTaxDueDateSuggestionStatus(value.newStatus) &&
+    (typeof value.relatedSuggestionId === 'string' || value.relatedSuggestionId === null) &&
+    (typeof value.periodId === 'string' || value.periodId === null)
 }
 
 function isAdminNotification(value: unknown): value is AdminNotification {

@@ -10,7 +10,9 @@ const mocks = vi.hoisted(() => ({
   deleteCalendarEvent: vi.fn(),
   listCalendarClientOptions: vi.fn(),
   listDueAdminNotifications: vi.fn(),
+  refreshDueAdminNotifications: vi.fn(),
   markAdminNotificationRead: vi.fn(),
+  listAllTaxObligationDueDates: vi.fn(),
 }))
 
 vi.mock('../../../src/repositories/adminCalendarRepository.js', () => mocks)
@@ -33,6 +35,7 @@ vi.mock('../../../src/repositories/adminTaxObligationsRepository.js', () => ({
   findTaxObligationPeriod: vi.fn(),
   updateTaxObligationPeriod: vi.fn(),
   listTaxObligationPeriodHistory: vi.fn(),
+  listAllTaxObligationDueDates: mocks.listAllTaxObligationDueDates,
 }))
 vi.mock('../../../src/repositories/inquiriesRepository.js', () => ({
   createInquiry: vi.fn(),
@@ -119,7 +122,9 @@ beforeEach(() => {
   mocks.deleteCalendarEvent.mockResolvedValue(true)
   mocks.listCalendarClientOptions.mockResolvedValue([{ id: adminId, name: 'Cliente de prueba' }])
   mocks.listDueAdminNotifications.mockResolvedValue([])
+  mocks.refreshDueAdminNotifications.mockResolvedValue([])
   mocks.markAdminNotificationRead.mockResolvedValue({ id: notificationId, readAt: '2099-01-01T10:00:00.000Z' })
+  mocks.listAllTaxObligationDueDates.mockResolvedValue([])
 })
 
 describe('/api/admin/calendar authorization and validation', () => {
@@ -132,16 +137,48 @@ describe('/api/admin/calendar authorization and validation', () => {
     expect(response.body.error.code).toBe('UNAUTHENTICATED')
   })
 
-  it('lists events in an explicit time range and materializes due reminders', async () => {
+  it('lists events in an explicit time range without generating reminders', async () => {
     const response = await adminRequest('get', '/api/admin/calendar/events?from=2099-04-01T00%3A00%3A00Z&to=2099-04-08T00%3A00%3A00Z')
 
     expect(response.status).toBe(200)
     expect(response.body.data).toEqual([event])
-    expect(mocks.listDueAdminNotifications).toHaveBeenCalledWith(adminId)
+    expect(mocks.listDueAdminNotifications).not.toHaveBeenCalled()
+    expect(mocks.refreshDueAdminNotifications).not.toHaveBeenCalled()
     expect(mocks.listCalendarEvents).toHaveBeenCalledWith(
       '2099-04-01T00:00:00Z',
       '2099-04-08T00:00:00Z',
     )
+    expect(mocks.listAllTaxObligationDueDates).toHaveBeenCalledWith(
+      '2099-04-01T00:00:00Z',
+      '2099-04-08T00:00:00Z',
+    )
+  })
+
+  it('shows confirmed fiscal periods as read-only calendar items, not manual events', async () => {
+    mocks.listAllTaxObligationDueDates.mockResolvedValue([{
+      id: 'tax-period-id',
+      obligationId: '6b16cc28-0677-4aa3-96e4-4a83020ce6b8',
+      clientId: 'b82a57c4-904e-4df8-a3a1-bdbd5c3c0e18',
+      clientName: 'KANQUI SAS',
+      cuit: '30718253426',
+      obligationName: 'DDJJ IVA',
+      frequency: 'monthly',
+      period: '2099-03',
+      dueDate: '2099-04-04',
+      status: 'pending',
+      observations: '',
+    }])
+
+    const response = await adminRequest('get', '/api/admin/calendar/events?from=2099-04-01T00%3A00%3A00Z&to=2099-04-08T00%3A00%3A00Z')
+    expect(response.status).toBe(200)
+    expect(response.body.data).toContainEqual(expect.objectContaining({
+      id: 'tax-due-tax-period-id',
+      title: 'DDJJ IVA — KANQUI SAS',
+      startsAt: '2099-04-04T12:00:00.000Z',
+      readOnly: true,
+      source: 'tax_obligation',
+    }))
+    expect(mocks.createCalendarEvent).not.toHaveBeenCalled()
   })
 
   it('requires a valid strict range and strict event payload', async () => {
@@ -257,6 +294,11 @@ describe('/api/admin/calendar authorization and validation', () => {
     const notifications = await adminRequest('get', '/api/admin/calendar/notifications')
     expect(notifications.status).toBe(200)
     expect(mocks.listDueAdminNotifications).toHaveBeenCalledWith(adminId)
+    expect(mocks.refreshDueAdminNotifications).not.toHaveBeenCalled()
+
+    const refreshed = await adminRequest('post', '/api/admin/calendar/notifications/refresh')
+    expect(refreshed.status).toBe(200)
+    expect(mocks.refreshDueAdminNotifications).toHaveBeenCalledWith(adminId)
 
     const read = await adminRequest('patch', `/api/admin/calendar/notifications/${notificationId}/read`)
     expect(read.status).toBe(200)

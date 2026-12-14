@@ -183,6 +183,25 @@ export async function listCalendarClientOptions() {
 }
 
 export async function listDueAdminNotifications(adminUserId: string) {
+  const result = await pool.query(
+    `SELECT n.id,
+            n.calendar_event_id AS "eventId",
+            e.title AS "eventTitle",
+            e.event_type AS "eventType",
+            e.starts_at AS "startsAt",
+            n.reminder_at AS "reminderAt",
+            n.created_at AS "createdAt"
+     FROM admin_notifications n
+     JOIN calendar_events e ON e.id = n.calendar_event_id
+     WHERE n.admin_user_id = $1 AND n.read_at IS NULL
+     ORDER BY n.reminder_at, n.id
+     LIMIT 100`,
+    [adminUserId],
+  )
+  return result.rows
+}
+
+export async function refreshDueAdminNotifications(adminUserId: string) {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')

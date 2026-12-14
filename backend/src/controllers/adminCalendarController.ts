@@ -13,6 +13,7 @@ import {
   getAdminNotifications as loadAdminNotifications,
   getCalendarClientOptions,
   getCalendarEvents,
+  refreshAdminNotifications as refreshAdminNotificationRecords,
   readAdminNotification,
   removeCalendarEvent,
 } from '../services/adminCalendarService.js'
@@ -27,7 +28,7 @@ function getAdminUserId(request: Request) {
 
 export const getAdminCalendarEvents: RequestHandler = async (request, response) => {
   const { from, to } = parseInput(calendarEventRangeSchema, request.query)
-  const events = await getCalendarEvents(getAdminUserId(request), from, to)
+  const events = await getCalendarEvents(from, to)
   response.status(200).json({ data: events })
 }
 
@@ -62,6 +63,11 @@ export const getAdminCalendarClients: RequestHandler = async (_request, response
 
 export const getAdminNotifications: RequestHandler = async (request, response) => {
   const notifications = await loadAdminNotifications(getAdminUserId(request))
+  response.status(200).json({ data: notifications })
+}
+
+export const postRefreshAdminNotifications: RequestHandler = async (request, response) => {
+  const notifications = await refreshAdminNotificationRecords(getAdminUserId(request))
   response.status(200).json({ data: notifications })
 }
 

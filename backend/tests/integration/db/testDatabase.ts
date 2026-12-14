@@ -1,6 +1,15 @@
+import dotenv from 'dotenv'
 import pg, { type PoolClient } from 'pg'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const expectedDatabaseName = 'yanina_spataro_test'
+const testEnvironmentPath = resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env.test')
+const testEnvironment = dotenv.config({ path: testEnvironmentPath })
+if (testEnvironment.error && (testEnvironment.error as NodeJS.ErrnoException).code !== 'ENOENT') {
+  throw new Error('No se pudo leer el archivo local backend/.env.test.')
+}
+
 const connectionString = getTestDatabaseUrl()
 const parsedConnection = parseAndValidateConnectionString(connectionString)
 const { Pool } = pg
@@ -8,7 +17,7 @@ const { Pool } = pg
 export const testPool = new Pool({
   connectionString,
   options: '-c search_path=public',
-  max: 1,
+  max: 2,
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 5_000,
   statement_timeout: 10_000,
@@ -55,6 +64,10 @@ export async function clearTestData() {
     try {
       await client.query('DELETE FROM admin_notifications')
       await client.query('DELETE FROM calendar_events')
+      await client.query('ALTER TABLE tax_due_date_suggestion_events DISABLE TRIGGER USER')
+      await client.query('DELETE FROM tax_due_date_suggestion_events')
+      await client.query('ALTER TABLE tax_due_date_suggestion_events ENABLE TRIGGER USER')
+      await client.query('DELETE FROM tax_due_date_suggestions')
       await client.query('DELETE FROM tax_obligation_period_history')
       await client.query('DELETE FROM tax_obligation_periods')
       await client.query('DELETE FROM tax_obligations')

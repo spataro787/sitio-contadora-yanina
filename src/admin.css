@@ -2638,6 +2638,28 @@
     font-size: 12px;
   }
 
+  .admin-notifications-refresh {
+    display: flex;
+    width: calc(100% - 28px);
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 10px 14px 0;
+    border: 1px solid #e8e2d9;
+    border-radius: 7px;
+    background: #fffefa;
+    color: #536171;
+    font: inherit;
+    font-size: 9px;
+    cursor: pointer;
+  }
+
+  .admin-notifications-refresh:disabled {
+    cursor: wait;
+    opacity: .65;
+  }
+
   .admin-notifications-popover > header span,
   .admin-notifications-empty {
     color: #8b857b;
@@ -3450,4 +3472,524 @@
   color: #475569;
   background: #ffffff;
   border-color: #d8d2c7;
+}
+
+.admin-arca-page {
+  min-width: 0;
+  color: var(--color-ink);
+}
+
+.admin-arca-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.admin-arca-heading h1 {
+  margin: 4px 0 0;
+  color: var(--color-champagne);
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(22px, 3vw, 29px);
+  font-weight: 500;
+}
+
+.admin-arca-heading p:last-child {
+  margin: 7px 0 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.admin-arca-filters {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+.admin-arca-filters select {
+  min-width: 160px;
+  min-height: 35px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  padding: 0 10px;
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.admin-arca-workspace {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(250px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.admin-arca-list-panel,
+.admin-arca-detail-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 18px rgb(18 59 53 / 4%);
+}
+
+.admin-arca-panel-heading {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  padding: 12px 15px;
+}
+
+.admin-arca-panel-heading h2 {
+  margin: 0;
+  color: var(--color-champagne);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-arca-panel-heading span {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 9px;
+}
+
+.admin-arca-list {
+  display: grid;
+  max-height: 690px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-arca-list li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-arca-list-item {
+  display: flex;
+  width: 100%;
+  min-height: 95px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  padding: 12px;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-arca-list-item:hover,
+.admin-arca-list-item.is-selected {
+  border-left-color: #a4865d;
+  background: color-mix(in srgb, var(--color-surface) 90%, #d9c8ac);
+}
+
+.admin-arca-list-copy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.admin-arca-list-copy strong {
+  overflow-wrap: anywhere;
+  color: var(--color-champagne);
+  font-size: 11px;
+}
+
+.admin-arca-list-copy span,
+.admin-arca-list-copy small {
+  color: var(--color-muted);
+  font-size: 9px;
+}
+
+.admin-arca-status {
+  flex: 0 0 auto;
+  border: 1px solid #e8dfd1;
+  border-radius: 999px;
+  background: #f7f3eb;
+  padding: 5px 8px;
+  color: #725b3f;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.admin-arca-status.status-confirmed {
+  border-color: #d4e4d7;
+  background: #f0f7f1;
+  color: #386746;
+}
+
+.admin-arca-status.status-rejected {
+  border-color: #efd4d0;
+  background: #fff6f4;
+  color: #9d4036;
+}
+
+.admin-arca-status.status-superseded {
+  border-color: #d9e0e8;
+  background: #f2f5f8;
+  color: #526579;
+}
+
+.admin-arca-empty {
+  min-height: 230px;
+  padding: 20px;
+}
+
+.admin-arca-detail-panel {
+  min-height: 320px;
+  padding: clamp(14px, 2.5vw, 22px);
+}
+
+.admin-arca-detail-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 15px;
+}
+
+.admin-arca-detail-heading .admin-eyebrow {
+  margin: 0 0 5px;
+}
+
+.admin-arca-detail-heading h2 {
+  margin: 0;
+  color: var(--color-champagne);
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.admin-arca-detail-heading p:last-child {
+  margin: 5px 0 0;
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+.admin-arca-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 18px 0;
+}
+
+.admin-arca-fields > div {
+  min-width: 0;
+}
+
+.admin-arca-fields dt {
+  margin-bottom: 4px;
+  color: var(--color-muted);
+  font-size: 9px;
+}
+
+.admin-arca-fields dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.admin-arca-fields a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #846b48;
+  text-decoration: underline;
+}
+
+.admin-arca-field-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-arca-actions,
+.admin-arca-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-arca-actions {
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 18px;
+}
+
+.admin-arca-actions .admin-create-service-button,
+.admin-arca-actions .admin-arca-reject-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 0;
+}
+
+.admin-arca-reject-button {
+  min-height: 34px;
+  border: 1px solid #eadbd2;
+  border-radius: 8px;
+  background: #fffaf8;
+  padding: 0 12px;
+  color: #94644e;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-arca-reject-button:hover:not(:disabled) {
+  background: #fff1ec;
+}
+
+.admin-arca-history {
+  margin-top: 18px;
+}
+
+.admin-arca-history h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 11px;
+  color: var(--color-champagne);
+  font-size: 12px;
+}
+
+.admin-arca-history ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-arca-history li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.admin-arca-history-icon {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f3efe7;
+  color: #92764f;
+}
+
+.admin-arca-history li > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.admin-arca-history li strong {
+  color: var(--color-ink);
+  font-size: 10px;
+}
+
+.admin-arca-history li small,
+.admin-arca-history-empty {
+  color: var(--color-muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.admin-arca-history li p {
+  margin: 2px 0;
+  color: var(--color-ink);
+  font-size: 10px;
+  white-space: pre-wrap;
+}
+
+.admin-arca-dialog-backdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  background: rgb(36 45 54 / 48%);
+  padding: 20px;
+}
+
+.admin-arca-review-dialog {
+  position: relative;
+  width: min(100%, 520px);
+  max-height: min(92dvh, 760px);
+  overflow-y: auto;
+  border: 1px solid #e7dfd2;
+  border-radius: 15px;
+  background: var(--color-surface);
+  padding: clamp(18px, 4vw, 26px);
+  box-shadow: 0 18px 55px rgb(20 30 40 / 22%);
+}
+
+.admin-arca-dialog-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.admin-arca-review-dialog .admin-eyebrow {
+  margin: 0 38px 5px 0;
+}
+
+.admin-arca-review-dialog h2 {
+  margin: 0 38px 12px 0;
+  color: var(--color-champagne);
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.admin-arca-review-summary,
+.admin-arca-protection-note {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-surface) 88%, #d9c8ac);
+  padding: 12px;
+  color: var(--color-ink);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.admin-arca-protection-note {
+  border: 1px solid #e5dfd5;
+  background: #faf8f3;
+}
+
+.admin-arca-notes {
+  display: grid;
+  gap: 6px;
+  color: var(--color-ink);
+  font-size: 10px;
+}
+
+.admin-arca-notes textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  padding: 9px;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 10px;
+}
+
+.admin-arca-notes small {
+  justify-self: end;
+  color: var(--color-muted);
+  font-size: 8px;
+}
+
+.admin-arca-conflict {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid #e8c7bd;
+  border-radius: 9px;
+  background: #fff4f0;
+  padding: 11px;
+  color: #873e31;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.admin-arca-conflict svg {
+  flex: 0 0 auto;
+}
+
+.admin-arca-dialog-actions {
+  margin-top: 18px;
+}
+
+.admin-arca-dialog-actions .admin-secondary-button,
+.admin-arca-dialog-actions .admin-create-service-button {
+  margin-top: 0;
+}
+
+.admin-arca-page button:focus-visible,
+.admin-arca-page select:focus-visible,
+.admin-arca-page textarea:focus-visible {
+  outline: 3px solid rgb(164 134 93 / 35%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .admin-arca-workspace {
+    grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
+    gap: 11px;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-arca-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-arca-list {
+    max-height: 360px;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-arca-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-arca-heading .admin-refresh-button {
+    align-self: flex-end;
+  }
+
+  .admin-arca-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-arca-field-wide {
+    grid-column: auto;
+  }
+
+  .admin-arca-dialog-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .admin-arca-review-dialog {
+    width: 100%;
+    max-height: 94dvh;
+    border-radius: 16px 16px 0 0;
+  }
 }

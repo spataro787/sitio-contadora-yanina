@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Bell, CalendarDays, Check, ChevronRight } from 'lucide-react'
+import { Bell, CalendarDays, Check, ChevronRight, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import {
   ApiClientError,
   getAdminNotifications,
   markAdminNotificationRead,
+  refreshAdminNotifications,
   type AdminNotification,
 } from '../../services/apiClient'
 import { formatArgentinaDate, formatArgentinaTime } from '../../utils/calendarDate'
@@ -15,6 +16,7 @@ export function AdminNotifications() {
   const [notifications, setNotifications] = useState<AdminNotification[]>([])
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set())
 
   useEffect(() => {
@@ -52,6 +54,21 @@ export function AdminNotifications() {
     }
   }
 
+  async function refreshNotifications() {
+    if (refreshing) return
+    setRefreshing(true)
+    setError('')
+    try {
+      setNotifications(await refreshAdminNotifications(expireSession))
+    } catch (requestError) {
+      setError(requestError instanceof ApiClientError
+        ? requestError.message
+        : 'No se pudieron actualizar los recordatorios.')
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
   return (
     <div className="admin-notifications">
       <button
@@ -68,6 +85,15 @@ export function AdminNotifications() {
       {open && (
         <section className="admin-notifications-popover" id="admin-notifications-popover" aria-label="Notificaciones pendientes">
           <header><strong>Recordatorios</strong><span>{notifications.length} sin leer</span></header>
+          <button
+            type="button"
+            className="admin-notifications-refresh"
+            onClick={() => void refreshNotifications()}
+            disabled={refreshing}
+          >
+            <RefreshCw size={13} className={refreshing ? 'is-spinning' : undefined} />
+            {refreshing ? 'Actualizando...' : 'Actualizar recordatorios'}
+          </button>
           {error && <p role="alert" className="admin-notification-error">{error}</p>}
           {notifications.length === 0 ? (
             <p className="admin-notifications-empty">No tenés recordatorios pendientes.</p>

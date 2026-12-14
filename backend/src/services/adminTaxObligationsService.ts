@@ -1,21 +1,36 @@
 import {
   createClientTaxObligations as insertClientTaxObligations,
+  createArcaDueDateSuggestion as insertArcaDueDateSuggestion,
   createTaxObligationPeriod as insertTaxObligationPeriod,
+  confirmArcaDueDateSuggestion as confirmArcaDueDateSuggestionRecord,
+  findTaxDueDateSuggestion,
   findClientTaxObligation,
   findTaxObligationPeriod,
+  listTaxDueDateSuggestionEvents,
+  listTaxDueDateSuggestions,
   listClientTaxObligations,
   listTaxObligationPeriodHistory,
   listTaxObligationPeriods,
+  rejectArcaDueDateSuggestion as rejectArcaDueDateSuggestionRecord,
   updateTaxObligationPeriod as updateTaxObligationPeriodRecord,
 } from '../repositories/adminTaxObligationsRepository.js'
 import { findClientById } from '../repositories/clientsRepository.js'
 import type {
+  CreateTaxDueDateSuggestionBodyInput,
   CreateTaxObligationInput,
   CreateTaxObligationPeriodInput,
+  ListTaxDueDateSuggestionsQuery,
+  RejectTaxDueDateSuggestionBody,
+  TaxDueDateSuggestionActor,
   UpdateTaxObligationPeriodInput,
 } from '../schemas/adminTaxObligationSchemas.js'
-import { createTaxObligationPeriodSchema } from '../schemas/adminTaxObligationSchemas.js'
+import {
+  createTaxDueDateSuggestionBodySchema,
+  createTaxObligationPeriodSchema,
+  taxDueDateSuggestionScopeParamsSchema,
+} from '../schemas/adminTaxObligationSchemas.js'
 import { ApiError } from '../utils/apiError.js'
+import { parseInput } from '../utils/validate.js'
 
 export async function getClientTaxObligations(clientId: string) {
   if (!await findClientById(clientId)) return null
@@ -77,6 +92,45 @@ export async function editClientTaxObligationPeriod(
 export async function getClientTaxObligationPeriodHistory(clientId: string, periodId: string) {
   if (!await findTaxObligationPeriod(clientId, periodId)) return null
   return listTaxObligationPeriodHistory(clientId, periodId)
+}
+
+export async function getTaxDueDateSuggestions(filters: ListTaxDueDateSuggestionsQuery) {
+  return listTaxDueDateSuggestions(filters)
+}
+
+export async function getTaxDueDateSuggestion(suggestionId: string) {
+  return findTaxDueDateSuggestion(suggestionId)
+}
+
+export async function getTaxDueDateSuggestionHistory(suggestionId: string) {
+  if (!await findTaxDueDateSuggestion(suggestionId)) return null
+  return listTaxDueDateSuggestionEvents(suggestionId)
+}
+
+export async function recordArcaDueDateSuggestion(
+  clientId: string,
+  obligationId: string,
+  input: CreateTaxDueDateSuggestionBodyInput,
+  actor: TaxDueDateSuggestionActor,
+) {
+  const scope = parseInput(taxDueDateSuggestionScopeParamsSchema, { clientId, obligationId })
+  const body = parseInput(createTaxDueDateSuggestionBodySchema, input)
+  return insertArcaDueDateSuggestion({ ...scope, ...body }, actor)
+}
+
+export async function confirmArcaDueDateSuggestion(
+  suggestionId: string,
+  adminUserId: string,
+) {
+  return confirmArcaDueDateSuggestionRecord(suggestionId, adminUserId)
+}
+
+export async function rejectArcaDueDateSuggestion(
+  suggestionId: string,
+  adminUserId: string,
+  input: RejectTaxDueDateSuggestionBody,
+) {
+  return rejectArcaDueDateSuggestionRecord(suggestionId, adminUserId, input.reviewNotes)
 }
 
 function parseFiscalPeriod(period: string, frequency: 'monthly' | 'annual') {

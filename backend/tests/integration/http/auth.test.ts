@@ -30,7 +30,6 @@ vi.mock('../../../src/repositories/adminTaxObligationsRepository.js', () => ({
   updateTaxObligationPeriod: vi.fn(),
   listTaxObligationPeriodHistory: vi.fn(),
 }))
-
 vi.mock('../../../src/repositories/inquiriesRepository.js', () => ({
   createInquiry: vi.fn(),
   createInquiryNote: vi.fn(),
@@ -54,6 +53,7 @@ vi.mock('../../../src/repositories/adminCalendarRepository.js', () => ({
   deleteCalendarEvent: vi.fn(),
   listCalendarClientOptions: vi.fn(),
   listDueAdminNotifications: vi.fn(),
+  refreshDueAdminNotifications: vi.fn(),
   markAdminNotificationRead: vi.fn(),
 }))
 

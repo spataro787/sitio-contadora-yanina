@@ -12,9 +12,14 @@ import {
 } from '../controllers/adminClientsController.js'
 import {
   getClientTaxObligations,
+  getTaxDueDateSuggestion,
+  getTaxDueDateSuggestionEvents,
+  getTaxDueDateSuggestions,
   getTaxObligationPeriodHistory,
   patchTaxObligationPeriod,
+  postConfirmTaxDueDateSuggestion,
   postClientTaxObligations,
+  postRejectTaxDueDateSuggestion,
   postTaxObligationPeriod,
 } from '../controllers/adminTaxObligationsController.js'
 import {
@@ -30,6 +35,7 @@ import {
   getAdminNotifications,
   patchAdminCalendarEvent,
   patchAdminNotificationRead,
+  postRefreshAdminNotifications,
   postAdminCalendarEvent,
 } from '../controllers/adminCalendarController.js'
 import { authenticateAdmin } from '../middlewares/authenticate.js'
@@ -57,6 +63,11 @@ adminRouter.post('/clients/:id/tax-obligations', asyncHandler(postClientTaxOblig
 adminRouter.post('/clients/:clientId/tax-obligations/:obligationId/periods', asyncHandler(postTaxObligationPeriod))
 adminRouter.patch('/clients/:clientId/tax-obligations/periods/:periodId', asyncHandler(patchTaxObligationPeriod))
 adminRouter.get('/clients/:clientId/tax-obligations/periods/:periodId/history', asyncHandler(getTaxObligationPeriodHistory))
+adminRouter.get('/tax-due-date-suggestions', asyncHandler(getTaxDueDateSuggestions))
+adminRouter.get('/tax-due-date-suggestions/:id', asyncHandler(getTaxDueDateSuggestion))
+adminRouter.get('/tax-due-date-suggestions/:id/history', asyncHandler(getTaxDueDateSuggestionEvents))
+adminRouter.post('/tax-due-date-suggestions/:id/confirm', asyncHandler(postConfirmTaxDueDateSuggestion))
+adminRouter.post('/tax-due-date-suggestions/:id/reject', asyncHandler(postRejectTaxDueDateSuggestion))
 adminRouter.get('/inquiries', asyncHandler(getAdminInquiries))
 adminRouter.patch('/inquiries/:id/status', asyncHandler(patchInquiryStatus))
 adminRouter.post('/inquiries/:id/notes', asyncHandler(postInquiryNote))
@@ -70,6 +81,7 @@ adminRouter.post('/calendar/events', asyncHandler(postAdminCalendarEvent))
 adminRouter.patch('/calendar/events/:id', asyncHandler(patchAdminCalendarEvent))
 adminRouter.delete('/calendar/events/:id', asyncHandler(deleteAdminCalendarEvent))
 adminRouter.get('/calendar/notifications', asyncHandler(getAdminNotifications))
+adminRouter.post('/calendar/notifications/refresh', asyncHandler(postRefreshAdminNotifications))
 adminRouter.patch('/calendar/notifications/:id/read', asyncHandler(patchAdminNotificationRead))
 adminRouter.get('/work-items', asyncHandler(getWorkItems))
 adminRouter.post('/work-items', asyncHandler(postWorkItem))

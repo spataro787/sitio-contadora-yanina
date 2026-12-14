@@ -134,7 +134,7 @@ describe('PostgreSQL: agenda administrativa', () => {
     expect(created.body.data.clientId).toBe(client.rows[0]!.id)
   })
 
-  it('generates one due notification under repeated concurrent reads and persists read state', async () => {
+  it('keeps notification reads side-effect free and generates reminders only on explicit refresh', async () => {
     await seedTestAdmin()
     const created = await createEvent({
       ...eventInput,
@@ -144,9 +144,14 @@ describe('PostgreSQL: agenda administrativa', () => {
     expect(created.status).toBe(201)
 
     const path = '/api/admin/calendar/notifications'
+    const beforeRefresh = await adminRequest('get', path)
+    expect(beforeRefresh.status).toBe(200)
+    expect(beforeRefresh.body.data).toHaveLength(0)
+    expect((await testPool.query('SELECT id FROM admin_notifications')).rowCount).toBe(0)
+
     const [first, second] = await Promise.all([
-      adminRequest('get', path),
-      adminRequest('get', path),
+      adminRequest('post', `${path}/refresh`),
+      adminRequest('post', `${path}/refresh`),
     ])
     expect(first.status).toBe(200)
     expect(second.status).toBe(200)
@@ -156,14 +161,16 @@ describe('PostgreSQL: agenda administrativa', () => {
     expect((await testPool.query('SELECT id FROM admin_notifications')).rowCount).toBe(1)
 
     const notificationId = first.body.data[0].id as string
+    const unread = await adminRequest('get', path)
+    expect(unread.body.data).toHaveLength(1)
     const marked = await adminRequest('patch', `/api/admin/calendar/notifications/${notificationId}/read`)
     expect(marked.status).toBe(200)
     expect((await testPool.query(
       'SELECT read_at FROM admin_notifications WHERE id = $1',
       [notificationId],
     )).rows[0]?.read_at).toBeInstanceOf(Date)
-    const unread = await adminRequest('get', path)
-    expect(unread.body.data).toHaveLength(0)
+    const read = await adminRequest('get', path)
+    expect(read.body.data).toHaveLength(0)
   })
 
   it('rejects invalid event input without persisting an event', async () => {

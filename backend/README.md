@@ -122,12 +122,21 @@ Todas las respuestas usan JSON. Las rutas administrativas requieren `Authorizati
 | GET | `/api/admin/inquiries?page=1&limit=20&status=pending` | Admin | Listar consultas, opcionalmente filtradas por estado |
 | PATCH | `/api/admin/inquiries/:id/status` | Admin | Cambiar estado (`pending`, `in_progress`, `responded`, `closed`) |
 | POST | `/api/admin/inquiries/:id/notes` | Admin | Agregar una nota interna |
+| GET | `/api/admin/tax-due-date-suggestions?clientId=...&obligationId=...&fiscalYear=...&fiscalMonth=...&status=pending` | Admin | Consultar sugerencias oficiales y filtrar por cliente, obligación, período o estado |
+| GET | `/api/admin/tax-due-date-suggestions/:id` | Admin | Consultar una sugerencia |
+| GET | `/api/admin/tax-due-date-suggestions/:id/history` | Admin | Consultar los eventos append-only de auditoría de la sugerencia |
+| POST | `/api/admin/tax-due-date-suggestions/:id/confirm` | Admin | Confirmar una sugerencia y crear/completar su período fiscal de forma transaccional |
+| POST | `/api/admin/tax-due-date-suggestions/:id/reject` | Admin | Rechazar una sugerencia con una nota opcional |
 | GET | `/api/admin/calendar/events?from=...&to=...` | Admin | Listar eventos de agenda dentro de un rango |
 | POST/PATCH/DELETE | `/api/admin/calendar/events[/:id]` | Admin | Crear, editar o eliminar turnos, tareas y vencimientos |
 | GET | `/api/admin/calendar/clients` | Admin | Opciones mínimas de clientes (id y nombre) para asociar eventos |
-| GET/PATCH | `/api/admin/calendar/notifications[/:id/read]` | Admin | Consultar recordatorios pendientes y marcarlos como leídos |
+| GET | `/api/admin/calendar/notifications` | Admin | Consultar recordatorios pendientes (sólo lectura) |
+| POST | `/api/admin/calendar/notifications/refresh` | Admin | Generar recordatorios vencidos mediante una acción explícita |
+| PATCH | `/api/admin/calendar/notifications/:id/read` | Admin | Marcar un recordatorio como leído |
 
-Los vencimientos admiten opcionalmente `taxType`, `taxAgency` y `taxPeriod`; su fecha es `startsAt`. Estos campos no son necesarios para turnos ni tareas. La agenda no importa automáticamente calendarios oficiales ni calcula vencimientos tributarios.
+Los vencimientos admiten opcionalmente `taxType`, `taxAgency` y `taxPeriod`; su fecha es `startsAt`. Estos campos no son necesarios para turnos ni tareas. La agenda no importa automáticamente calendarios oficiales ni calcula vencimientos tributarios. Las sugerencias ARCA se registran sólo desde el servicio interno confiable; no hay una ruta HTTP para que el navegador invente fechas oficiales ni se automatiza el acceso al portal de clave fiscal. Confirmar una sugerencia crea o completa el período fiscal y la agenda lo muestra como un elemento de sólo lectura.
+
+El historial de `tax_obligation_period_history` registra cambios en los períodos fiscales. El historial independiente `tax_due_date_suggestion_events` registra creación, confirmación, rechazo y supersesión, con transición de estado, fecha, actor y metadatos de la operación. Las acciones de revisión desde Studio usan el administrador autenticado; las importaciones internas deben indicar el actor de sistema desde código de servidor. Ningún endpoint acepta el actor del navegador. Los eventos no permiten `UPDATE`, `DELETE` ni `TRUNCATE` ordinarios.
 
 El endpoint público acepta `name`, `email`, `phone`, `subject`, `message` y un `serviceId` opcional (UUID de un servicio activo). No guarda claves tributarias ni documentación fiscal. Las operaciones usan consultas SQL parametrizadas. Los límites de frecuencia configurados en memoria son una protección inicial; en una instalación con varias instancias, reemplazalos por un almacén compartido como Redis.
 
@@ -136,5 +145,4 @@ El endpoint público acepta `name`, `email`, `phone`, `subject`, `message` y un 
 - Configurar PostgreSQL y credenciales locales/de despliegue fuera del repositorio.
 - Aplicar y verificar migraciones; aprovisionar el primer administrador de forma segura.
 - Configurar HTTPS, CORS, límites compartidos y secretos en el entorno de despliegue.
-- Integrar el formulario y el panel frontend en una etapa posterior; no se conectan aquí.
 - Añadir monitoreo, copias de seguridad y pruebas automatizadas.

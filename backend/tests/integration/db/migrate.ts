@@ -71,5 +71,9 @@ async function migrateTestDatabase() {
 
 void migrateTestDatabase().catch((error: unknown) => {
   console.error('No se pudieron aplicar las migraciones a la base de testing.')
+  console.error(
+    'Detalle del error:',
+    error instanceof Error ? error.message : error,
+  )
   process.exitCode = 1
 })
