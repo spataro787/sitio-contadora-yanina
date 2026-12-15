@@ -1,3 +1,4 @@
+
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { app } from '../../../src/app.js'
@@ -6,6 +7,7 @@ import { testPool } from './testDatabase.js'
 import { allowedTestOrigin, seedTestAdmin, testAdmin, testAdminCookie } from './helpers.js'
 
 const clientInput = { name: 'KANQUI SAS', cuit: '30-71825342-6' }
+
 const initialObligations = [
   { name: 'DDJJ SICOSS', frequency: 'monthly' },
   { name: 'DDJJ IVA', frequency: 'monthly' },
@@ -21,7 +23,9 @@ function adminRequest(method: 'get' | 'post' | 'patch', path: string) {
   let call = request(app)[method](path)
     .set('Origin', allowedTestOrigin())
     .set('Cookie', testAdminCookie())
+
   if (method !== 'get') call = call.set('X-CSRF-Protection', '1')
+
   return call
 }
 
@@ -115,12 +119,12 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
     expect(submitted.body.data.presentedOn).toBe('2026-04-14')
 
     const persisted = await testPool.query(
-      'SELECT due_date, presented_on, status FROM tax_obligation_periods WHERE id = $1',
+      'SELECT due_date::text AS due_date, presented_on::text AS presented_on, status FROM tax_obligation_periods WHERE id = $1',
       [periodId],
     )
     expect(persisted.rows[0]).toEqual({
-      due_date: new Date('2026-04-15T00:00:00.000Z'),
-      presented_on: new Date('2026-04-14T00:00:00.000Z'),
+      due_date: '2026-04-15',
+      presented_on: '2026-04-14',
       status: 'presented',
     })
 
@@ -195,7 +199,7 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
 
     const correction = await createMonthlyArcaSuggestion(clientId, obligationId, '2026-04-16')
     const stored = await testPool.query(
-      `SELECT status, suggested_due_date
+      `SELECT status, suggested_due_date::text AS suggested_due_date
        FROM tax_due_date_suggestions
        WHERE client_id = $1
        ORDER BY suggested_due_date`,
@@ -203,8 +207,8 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
     )
     expect(correction.id).not.toBe(first.id)
     expect(stored.rows).toEqual([
-      { status: 'superseded', suggested_due_date: new Date('2026-04-15T00:00:00.000Z') },
-      { status: 'pending', suggested_due_date: new Date('2026-04-16T00:00:00.000Z') },
+      { status: 'superseded', suggested_due_date: '2026-04-15' },
+      { status: 'pending', suggested_due_date: '2026-04-16' },
     ])
     const events = await testPool.query(
       `SELECT suggestion_id, event_type, actor_type, previous_status, new_status, related_suggestion_id
@@ -281,13 +285,13 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
     })
 
     const period = await testPool.query(
-      `SELECT due_date, presented_on, status, created_by
+      `SELECT due_date::text AS due_date, presented_on::text AS presented_on, status, created_by
        FROM tax_obligation_periods
        WHERE id = $1`,
       [confirmed.body.data.confirmedPeriodId],
     )
     expect(period.rows[0]).toEqual({
-      due_date: new Date('2026-04-15T00:00:00.000Z'),
+      due_date: '2026-04-15',
       presented_on: null,
       status: 'pending',
       created_by: testAdmin.id,
@@ -369,11 +373,11 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
       .send({})
     expect(confirmed.status).toBe(200)
     const period = await testPool.query(
-      'SELECT due_date, presented_on, status FROM tax_obligation_periods WHERE id = $1',
+      'SELECT due_date::text AS due_date, presented_on::text AS presented_on, status FROM tax_obligation_periods WHERE id = $1',
       [periodId],
     )
     expect(period.rows[0]).toEqual({
-      due_date: new Date('2026-04-15T00:00:00.000Z'),
+      due_date: '2026-04-15',
       presented_on: null,
       status: 'in_progress',
     })
@@ -413,9 +417,9 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
       confirmed_period_id: null,
     })
     expect((await testPool.query(
-      'SELECT due_date FROM tax_obligation_periods WHERE id = $1',
+      'SELECT due_date::text AS due_date FROM tax_obligation_periods WHERE id = $1',
       [periodId],
-    )).rows[0]?.due_date).toEqual(new Date('2026-04-14T00:00:00.000Z'))
+    )).rows[0]?.due_date).toBe('2026-04-14')
 
     const rejected = await adminRequest('post', `/api/admin/tax-due-date-suggestions/${suggestion.id}/reject`)
       .send({ reviewNotes: 'La fecha manual existente se conserva.' })

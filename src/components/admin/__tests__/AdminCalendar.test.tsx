@@ -1,3 +1,4 @@
+
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -44,8 +45,10 @@ describe('AdminCalendar', () => {
     render(<MemoryRouter><AdminCalendar /></MemoryRouter>)
 
     expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
-    expect(await screen.findByText('No hay eventos en este período.')).toBeInTheDocument()
     expect(mocks.getCalendarEvents).toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Vencimientos' }))
+    expect(await screen.findByText('No hay vencimientos en este período.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Semana' }))
     expect(screen.getAllByRole('button', { name: 'Agregar' }).length).toBe(7)
@@ -211,6 +214,8 @@ describe('AdminCalendar', () => {
       '98bca63e-dfed-478f-9f4b-5ed1abca24b8',
       expect.any(Function),
     )
-    expect(await screen.findByText('No hay eventos en este período.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Vencimientos' }))
+    expect(await screen.findByText('No hay vencimientos en este período.')).toBeInTheDocument()
   })
 })

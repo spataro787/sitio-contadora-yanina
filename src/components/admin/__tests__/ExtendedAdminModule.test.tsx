@@ -68,7 +68,7 @@ describe('ExtendedAdminModule', () => {
     await user.type(title, 'Liquidación mensual')
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('El servidor confirmó la modificación.')
+  expect(await screen.findByRole('status')).toHaveTextContent('Los cambios se guardaron correctamente.')
     expect(mocks.updateExtendedAdminResource).toHaveBeenCalledWith(
       'work-items',
       workItem.id,
