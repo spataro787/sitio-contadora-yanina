@@ -27,6 +27,6 @@ export const pool = new Pool({
   application_name: 'yanina-spataro-backend',
 })
 
-pool.on('error', (error) => {
+pool.on('error', (error: Error) => {
   console.error('Error inesperado en una conexión inactiva de PostgreSQL:', error)
 })
