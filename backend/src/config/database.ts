@@ -17,6 +17,9 @@ function getDatabaseUrl() {
 
 export const pool = new Pool({
   connectionString: getDatabaseUrl(),
+  ssl: {
+    rejectUnauthorized: false,
+  },
   max: 10,
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 30_000,

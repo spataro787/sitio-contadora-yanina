@@ -29,11 +29,12 @@ beforeEach(() => {
   })
   mocks.query.mockImplementation(async (sql: string) => {
     if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [], rowCount: null }
-    if (sql.includes('SELECT client_id, obligation_id, frequency')) {
+    if (sql.includes('SELECT client_id, obligation_id, source, frequency')) {
       return {
         rows: [{
           client_id: clientId,
           obligation_id: obligationId,
+          source: 'arca_official',
           frequency: 'monthly',
           fiscal_year: 2026,
           fiscal_month: 3,

@@ -69,6 +69,7 @@ export type AdminTaxObligationPeriod = {
   presentedOn: string | null
   status: AdminTaxObligationPeriodStatus
   observations: string
+  isTestFixture: boolean
   createdBy: string
   createdAt: string
   updatedAt: string
@@ -80,6 +81,13 @@ export type AdminTaxObligation = {
   name: string
   frequency: 'monthly' | 'annual'
   fiscalYearEndMonth: number | null
+  arcaTaxIdentifier: string | null
+  arcaTaxName: string | null
+  arcaRegime: string | null
+  arcaSourceUrl: string | null
+  arcaRequiresCuitEnding: boolean | null
+  arcaMappedBy: string | null
+  arcaMappedAt: string | null
   createdAt: string
   updatedAt: string
   periods: AdminTaxObligationPeriod[]
@@ -90,8 +98,8 @@ export type AdminTaxObligationHistory = {
   periodId: string
   changedBy: string
   changedByEmail: string
-  previousValues: Omit<AdminTaxObligationPeriod, 'id' | 'clientId' | 'obligationId' | 'obligationName' | 'frequency' | 'createdBy' | 'createdAt' | 'updatedAt'>
-  newValues: Omit<AdminTaxObligationPeriod, 'id' | 'clientId' | 'obligationId' | 'obligationName' | 'frequency' | 'createdBy' | 'createdAt' | 'updatedAt'>
+  previousValues: Omit<AdminTaxObligationPeriod, 'id' | 'clientId' | 'obligationId' | 'obligationName' | 'frequency' | 'isTestFixture' | 'createdBy' | 'createdAt' | 'updatedAt'>
+  newValues: Omit<AdminTaxObligationPeriod, 'id' | 'clientId' | 'obligationId' | 'obligationName' | 'frequency' | 'isTestFixture' | 'createdBy' | 'createdAt' | 'updatedAt'>
   changedAt: string
 }
 
@@ -111,9 +119,13 @@ export type AdminTaxDueDateSuggestion = {
   fiscalYear: number
   fiscalMonth: number | null
   suggestedDueDate: string
-  source: 'arca_official'
+  source: 'arca_official' | 'test_fixture'
   sourceUrl: string
   sourceRecordKey: string | null
+  sourceTaxIdentifier: string | null
+  sourceTaxName: string | null
+  sourceDescription: string | null
+  cuitEnding: number | null
   sourceData: Record<string, unknown>
   consultedAt: string
   status: AdminTaxDueDateSuggestionStatus
@@ -129,7 +141,7 @@ export type AdminTaxDueDateSuggestionEvent = {
   id: string
   suggestionId: string
   clientId: string
-  eventType: 'created' | 'confirmed' | 'rejected' | 'superseded'
+  eventType: 'created' | 'confirmed' | 'rejected' | 'superseded' | 'reopened' | 'source_updated'
   actorType: 'admin' | 'system'
   actorAdminId: string | null
   actorAdminEmail: string | null
@@ -407,6 +419,101 @@ export async function createClientTaxObligations(
   return payload.data
 }
 
+export async function updateArcaObligationMapping(
+  clientId: string,
+  obligationId: string,
+  input: {
+    taxIdentifier: string
+    taxName: string
+    regime: string | null
+    sourceUrl: string
+    requiresCuitEnding: boolean
+  },
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/clients/${encodeURIComponent(clientId)}/tax-obligations/${encodeURIComponent(obligationId)}/arca-mapping`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify(input),
+    },
+    onUnauthorized,
+  )
+
+  if (!isRecord(payload) || !isAdminTaxObligationDefinition(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una clasificación ARCA no válida.')
+  }
+  return payload.data
+}
+
+export async function createTestFixtureTaxDueDateSuggestion(
+  clientId: string,
+  obligationId: string,
+  input: {
+    frequency: 'monthly' | 'annual'
+    fiscalYear: number
+    fiscalMonth: number | null
+    suggestedDueDate: string
+    fixtureLabel: string
+  },
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/clients/${encodeURIComponent(clientId)}/tax-obligations/${encodeURIComponent(obligationId)}/arca-suggestions/test-fixtures`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify(input),
+    },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !isTaxDueDateSuggestion(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de fixture ARCA no válida.')
+  }
+  return payload.data
+}
+
+export async function createOfficialTaxDueDateSuggestion(
+  clientId: string,
+  obligationId: string,
+  input: {
+    frequency: 'monthly' | 'annual'
+    fiscalYear: number
+    fiscalMonth: number | null
+    suggestedDueDate: string
+    sourceUrl: string
+    consultedAt: string
+    sourceRecordKey: string
+    sourceTaxIdentifier: string
+    sourceTaxName: string
+    sourceDescription: string
+    sourceData: {
+      originalText: string
+      queriedTax: string
+      period: string
+      dueDate: string
+      cuitEnding: number | null
+    }
+    cuitEnding: number | null
+  },
+  onUnauthorized: () => void,
+) {
+  const payload = await authorizedRequest(
+    `/api/admin/clients/${encodeURIComponent(clientId)}/tax-obligations/${encodeURIComponent(obligationId)}/arca-suggestions`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+      body: JSON.stringify(input),
+    },
+    onUnauthorized,
+  )
+  if (!isRecord(payload) || !isTaxDueDateSuggestion(payload.data)) {
+    throw new ApiClientError('El servidor devolvió una respuesta de sugerencia ARCA no válida.')
+  }
+  return payload.data
+}
+
 export async function createTaxObligationPeriod(
   clientId: string,
   obligationId: string,
@@ -478,11 +585,12 @@ export async function getTaxObligationPeriodHistory(
 }
 
 export async function getTaxDueDateSuggestions(
-  filters: { status?: AdminTaxDueDateSuggestionStatus },
+  filters: { status?: AdminTaxDueDateSuggestionStatus; includeTestFixtures?: boolean },
   onUnauthorized: () => void,
 ) {
   const query = new URLSearchParams()
   if (filters.status) query.set('status', filters.status)
+  if (filters.includeTestFixtures) query.set('includeTestFixtures', 'true')
   const queryString = query.toString()
   const suffix = queryString ? `?${queryString}` : ''
   const payload = await authorizedRequest(
@@ -950,6 +1058,13 @@ function isAdminTaxObligationDefinition(value: unknown): value is Omit<AdminTaxO
     typeof value.name === 'string' &&
     isTaxObligationFrequency(value.frequency) &&
     (typeof value.fiscalYearEndMonth === 'number' || value.fiscalYearEndMonth === null) &&
+    (typeof value.arcaTaxIdentifier === 'string' || value.arcaTaxIdentifier === null) &&
+    (typeof value.arcaTaxName === 'string' || value.arcaTaxName === null) &&
+    (typeof value.arcaRegime === 'string' || value.arcaRegime === null) &&
+    (typeof value.arcaSourceUrl === 'string' || value.arcaSourceUrl === null) &&
+    (typeof value.arcaRequiresCuitEnding === 'boolean' || value.arcaRequiresCuitEnding === null) &&
+    (typeof value.arcaMappedBy === 'string' || value.arcaMappedBy === null) &&
+    (typeof value.arcaMappedAt === 'string' || value.arcaMappedAt === null) &&
     typeof value.createdAt === 'string' &&
     typeof value.updatedAt === 'string'
 }
@@ -974,6 +1089,7 @@ function isAdminTaxObligationPeriod(value: unknown): value is AdminTaxObligation
     (typeof value.presentedOn === 'string' || value.presentedOn === null) &&
     isTaxObligationPeriodStatus(value.status) &&
     typeof value.observations === 'string' &&
+    typeof value.isTestFixture === 'boolean' &&
     typeof value.createdBy === 'string' &&
     typeof value.createdAt === 'string' &&
     typeof value.updatedAt === 'string'
@@ -1025,9 +1141,13 @@ function isTaxDueDateSuggestion(value: unknown): value is AdminTaxDueDateSuggest
     Number.isInteger(value.fiscalYear) &&
     (Number.isInteger(value.fiscalMonth) || value.fiscalMonth === null) &&
     typeof value.suggestedDueDate === 'string' &&
-    value.source === 'arca_official' &&
+    (value.source === 'arca_official' || value.source === 'test_fixture') &&
     typeof value.sourceUrl === 'string' &&
     (typeof value.sourceRecordKey === 'string' || value.sourceRecordKey === null) &&
+    (typeof value.sourceTaxIdentifier === 'string' || value.sourceTaxIdentifier === null) &&
+    (typeof value.sourceTaxName === 'string' || value.sourceTaxName === null) &&
+    (typeof value.sourceDescription === 'string' || value.sourceDescription === null) &&
+    (Number.isInteger(value.cuitEnding) || value.cuitEnding === null) &&
     typeof value.consultedAt === 'string' &&
     isTaxDueDateSuggestionStatus(value.status) &&
     (typeof value.reviewedBy === 'string' || value.reviewedBy === null) &&
@@ -1047,7 +1167,9 @@ function isTaxDueDateSuggestionEvent(value: unknown): value is AdminTaxDueDateSu
     (value.eventType === 'created' ||
       value.eventType === 'confirmed' ||
       value.eventType === 'rejected' ||
-      value.eventType === 'superseded') &&
+      value.eventType === 'superseded' ||
+      value.eventType === 'reopened' ||
+      value.eventType === 'source_updated') &&
     (value.actorType === 'admin' || value.actorType === 'system') &&
     (typeof value.actorAdminId === 'string' || value.actorAdminId === null) &&
     (typeof value.actorAdminEmail === 'string' || value.actorAdminEmail === null) &&

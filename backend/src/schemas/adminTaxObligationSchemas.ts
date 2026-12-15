@@ -35,6 +35,16 @@ const obligationSchema = z.object({
   }
 })
 
+export const updateArcaObligationMappingSchema = z.object({
+  taxIdentifier: z.string().trim().min(1).max(150),
+  taxName: z.string().trim().min(1).max(180),
+  regime: z.string().trim().max(180).nullable(),
+  sourceUrl: z.string().url().max(2048).refine(isArcaOfficialUrl, {
+    message: 'La URL debe pertenecer a una fuente oficial de ARCA.',
+  }),
+  requiresCuitEnding: z.boolean(),
+}).strict()
+
 export const createClientTaxObligationsSchema = z.object({
   obligations: z.array(obligationSchema).min(1).max(30),
 }).strict().superRefine(({ obligations }, context) => {
@@ -108,15 +118,25 @@ export const taxDueDateSuggestionEventTypeSchema = z.enum([
   'confirmed',
   'rejected',
   'superseded',
+  'reopened',
+  'source_updated',
 ])
 export const taxDueDateSuggestionActorTypeSchema = z.enum(['admin', 'system'])
+export const taxDueDateSuggestionSourceSchema = z.enum(['arca_official', 'test_fixture'])
 
 const fiscalYearSchema = z.number().int().min(1900).max(2200)
 const fiscalMonthSchema = z.number().int().min(1).max(12)
-const arcaOfficialSourceUrlSchema = z.string().url().refine(isArcaOfficialUrl, {
+const arcaOfficialSourceUrlSchema = z.string().url().max(2048).refine(isArcaOfficialUrl, {
   message: 'La URL debe pertenecer al sitio oficial de ARCA.',
 })
 const sourceDataSchema = z.record(z.string(), z.unknown())
+const sourceOriginalDataSchema = z.object({
+  originalText: z.string().trim().min(1).max(4_000),
+  queriedTax: z.string().trim().min(1).max(180),
+  period: z.string().trim().min(1).max(40),
+  dueDate: z.string().trim().min(1).max(40),
+  cuitEnding: z.number().int().min(0).max(9).nullable(),
+}).strict()
 
 export const taxDueDateSuggestionScopeParamsSchema = z.object({
   clientId: z.string().uuid(),
@@ -128,11 +148,70 @@ export const createTaxDueDateSuggestionBodySchema = z.object({
   fiscalYear: fiscalYearSchema,
   fiscalMonth: fiscalMonthSchema.nullable().optional().default(null),
   suggestedDueDate: dateOnlySchema,
-  sourceUrl: arcaOfficialSourceUrlSchema
-    .optional()
-    .default('https://www.arca.gob.ar/vencimientos/'),
-  sourceRecordKey: z.string().trim().min(1).nullable().optional().default(null),
-  sourceData: sourceDataSchema.optional().default({}),
+  sourceUrl: arcaOfficialSourceUrlSchema,
+  consultedAt: z.string().datetime({ offset: true }).refine(
+    (value) => Date.parse(value) <= Date.now(),
+    { message: 'La fecha de consulta no puede estar en el futuro.' },
+  ),
+  sourceRecordKey: z.string().trim().min(1).max(500),
+  sourceTaxIdentifier: z.string().trim().min(1).max(150),
+  sourceTaxName: z.string().trim().min(1).max(180),
+  sourceDescription: z.string().trim().min(1).max(1000),
+  sourceData: sourceOriginalDataSchema,
+  cuitEnding: z.number().int().min(0).max(9).nullable(),
+}).strict().superRefine((value, context) => {
+  if (value.frequency === 'monthly' && value.fiscalMonth === null) {
+    context.addIssue({
+      code: 'custom',
+      path: ['fiscalMonth'],
+      message: 'Las sugerencias mensuales requieren un mes fiscal.',
+    })
+  } else if (value.frequency === 'annual' && value.fiscalMonth !== null) {
+    context.addIssue({
+      code: 'custom',
+      path: ['fiscalMonth'],
+      message: 'Las sugerencias anuales no llevan mes fiscal.',
+    })
+  }
+  const expectedPeriod = value.fiscalMonth === null
+    ? String(value.fiscalYear)
+    : `${value.fiscalYear}-${String(value.fiscalMonth).padStart(2, '0')}`
+  if (value.sourceData.period !== expectedPeriod) {
+    context.addIssue({
+      code: 'custom',
+      path: ['sourceData', 'period'],
+      message: 'El período copiado de la fuente no coincide con el período fiscal.',
+    })
+  }
+  if (value.sourceData.dueDate !== value.suggestedDueDate) {
+    context.addIssue({
+      code: 'custom',
+      path: ['sourceData', 'dueDate'],
+      message: 'La fecha copiada de la fuente no coincide con la fecha sugerida.',
+    })
+  }
+  if (value.sourceData.cuitEnding !== value.cuitEnding) {
+    context.addIssue({
+      code: 'custom',
+      path: ['sourceData', 'cuitEnding'],
+      message: 'La terminación de CUIT copiada no coincide con la selección.',
+    })
+  }
+  if (value.sourceData.queriedTax.toLocaleLowerCase('es') !== value.sourceTaxName.toLocaleLowerCase('es')) {
+    context.addIssue({
+      code: 'custom',
+      path: ['sourceData', 'queriedTax'],
+      message: 'El impuesto copiado de la fuente no coincide con el impuesto seleccionado.',
+    })
+  }
+})
+
+export const createTaxDueDateSuggestionFixtureSchema = z.object({
+  frequency: obligationFrequencySchema,
+  fiscalYear: fiscalYearSchema,
+  fiscalMonth: fiscalMonthSchema.nullable().optional().default(null),
+  suggestedDueDate: dateOnlySchema,
+  fixtureLabel: z.string().trim().min(1).max(120),
 }).strict().superRefine((value, context) => {
   if (value.frequency === 'monthly' && value.fiscalMonth === null) {
     context.addIssue({
@@ -155,6 +234,7 @@ export const listTaxDueDateSuggestionsQuerySchema = z.object({
   fiscalYear: z.coerce.number().int().min(1900).max(2200).optional(),
   fiscalMonth: z.coerce.number().int().min(1).max(12).optional(),
   status: taxDueDateSuggestionStatusSchema.optional(),
+  includeTestFixtures: z.enum(['true']).optional().transform((value) => value === 'true'),
 }).strict().superRefine((value, context) => {
   if (value.fiscalMonth !== undefined && value.fiscalYear === undefined) {
     context.addIssue({
@@ -185,9 +265,13 @@ const taxDueDateSuggestionResponseShape = {
   fiscalYear: fiscalYearSchema,
   fiscalMonth: fiscalMonthSchema.nullable(),
   suggestedDueDate: dateOnlySchema,
-  source: z.literal('arca_official'),
-  sourceUrl: arcaOfficialSourceUrlSchema,
+  source: taxDueDateSuggestionSourceSchema,
+  sourceUrl: z.string().url(),
   sourceRecordKey: z.string().nullable(),
+  sourceTaxIdentifier: z.string().nullable(),
+  sourceTaxName: z.string().nullable(),
+  sourceDescription: z.string().nullable(),
+  cuitEnding: z.number().int().min(0).max(9).nullable(),
   sourceData: sourceDataSchema,
   consultedAt: z.string().datetime({ offset: true }),
   status: taxDueDateSuggestionStatusSchema,
@@ -200,6 +284,22 @@ const taxDueDateSuggestionResponseShape = {
 }
 
 export const taxDueDateSuggestionResponseSchema = z.object(taxDueDateSuggestionResponseShape).strict()
+  .superRefine((value, context) => {
+    if (value.source === 'arca_official' && !isArcaOfficialUrl(value.sourceUrl)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['sourceUrl'],
+        message: 'La URL de la sugerencia no pertenece a una fuente oficial de ARCA.',
+      })
+    }
+    if (value.source === 'test_fixture' && !value.sourceUrl.startsWith('https://example.test/')) {
+      context.addIssue({
+        code: 'custom',
+        path: ['sourceUrl'],
+        message: 'La URL del fixture debe permanecer en el dominio de pruebas.',
+      })
+    }
+  })
 export const taxDueDateSuggestionListResponseSchema = z.object({
   data: z.array(taxDueDateSuggestionResponseSchema),
 }).strict()
@@ -228,12 +328,15 @@ export const taxDueDateSuggestionEventsResponseSchema = z.object({
 }).strict()
 
 export type CreateTaxObligationInput = z.infer<typeof obligationSchema>
+export type UpdateArcaObligationMappingInput = z.infer<typeof updateArcaObligationMappingSchema>
 export type CreateTaxObligationPeriodInput = z.infer<typeof createTaxObligationPeriodSchema>
 export type UpdateTaxObligationPeriodInput = z.infer<typeof updateTaxObligationPeriodSchema>
 export type TaxDueDateSuggestionStatus = z.infer<typeof taxDueDateSuggestionStatusSchema>
 export type TaxDueDateSuggestionScopeParams = z.infer<typeof taxDueDateSuggestionScopeParamsSchema>
 export type CreateTaxDueDateSuggestionBody = z.infer<typeof createTaxDueDateSuggestionBodySchema>
 export type CreateTaxDueDateSuggestionBodyInput = z.input<typeof createTaxDueDateSuggestionBodySchema>
+export type CreateTaxDueDateSuggestionFixtureInput =
+  z.infer<typeof createTaxDueDateSuggestionFixtureSchema>
 export type CreateTaxDueDateSuggestionInput =
   TaxDueDateSuggestionScopeParams & CreateTaxDueDateSuggestionBody
 export type ListTaxDueDateSuggestionsQuery = z.infer<typeof listTaxDueDateSuggestionsQuerySchema>
@@ -243,12 +346,13 @@ export type TaxDueDateSuggestionResponse = z.infer<typeof taxDueDateSuggestionRe
 export type TaxDueDateSuggestionEventResponse = z.infer<typeof taxDueDateSuggestionEventResponseSchema>
 export type TaxDueDateSuggestionEventType = z.infer<typeof taxDueDateSuggestionEventTypeSchema>
 export type TaxDueDateSuggestionActorType = z.infer<typeof taxDueDateSuggestionActorTypeSchema>
+export type TaxDueDateSuggestionSource = z.infer<typeof taxDueDateSuggestionSourceSchema>
 export type TaxDueDateSuggestionActor =
   | { type: 'admin'; adminUserId: string }
   | { type: 'system' }
 
 export const arcaDueDateSuggestionSource = 'arca_official' as const
-export type ArcaDueDateSuggestionSource = typeof arcaDueDateSuggestionSource
+export const testFixtureDueDateSuggestionSource = 'test_fixture' as const
 
 function isValidDateOnly(value: string) {
   const [year, month, day] = value.split('-').map(Number)
@@ -262,10 +366,11 @@ function isArcaOfficialUrl(value: string) {
   try {
     const url = new URL(value)
     return url.protocol === 'https:' &&
-      ['arca.gob.ar', 'www.arca.gob.ar'].includes(url.hostname) &&
+      ['arca.gob.ar', 'www.arca.gob.ar', 'seti.afip.gob.ar'].includes(url.hostname) &&
       !url.username &&
       !url.password &&
       !url.port &&
+      url.pathname !== '/' &&
       !url.hash
   } catch {
     return false

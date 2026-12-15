@@ -5,6 +5,8 @@ import {
   createClientTaxObligationsSchema,
   createTaxObligationPeriodSchema,
   confirmTaxDueDateSuggestionBodySchema,
+  createTaxDueDateSuggestionBodySchema,
+  createTaxDueDateSuggestionFixtureSchema,
   listTaxDueDateSuggestionsQuerySchema,
   rejectTaxDueDateSuggestionBodySchema,
   taxDueDateSuggestionIdParamsSchema,
@@ -13,6 +15,7 @@ import {
   taxDueDateSuggestionListResponseSchema,
   taxObligationPeriodParamsSchema,
   updateTaxObligationPeriodSchema,
+  updateArcaObligationMappingSchema,
 } from '../schemas/adminTaxObligationSchemas.js'
 import {
   confirmArcaDueDateSuggestion,
@@ -25,6 +28,9 @@ import {
   getClientTaxObligationPeriodHistory,
   getClientTaxObligations as loadClientTaxObligations,
   rejectArcaDueDateSuggestion,
+  recordArcaDueDateSuggestion,
+  recordTestFixtureDueDateSuggestion,
+  updateClientArcaObligationMapping,
 } from '../services/adminTaxObligationsService.js'
 import { ApiError } from '../utils/apiError.js'
 import { parseInput } from '../utils/validate.js'
@@ -105,6 +111,45 @@ export const getTaxDueDateSuggestionEvents: RequestHandler = async (request, res
     throw new ApiError(404, 'No se encontró la sugerencia de vencimiento.', 'TAX_DUE_DATE_SUGGESTION_NOT_FOUND')
   }
   response.status(200).json(taxDueDateSuggestionEventsResponseSchema.parse({ data }))
+}
+
+export const patchClientArcaObligationMapping: RequestHandler = async (request, response) => {
+  const { clientId, obligationId } = parseInput(clientObligationParamsSchema, request.params)
+  const input = parseInput(updateArcaObligationMappingSchema, request.body)
+  const data = await updateClientArcaObligationMapping(
+    clientId,
+    obligationId,
+    input,
+    getAdminUserId(request),
+  )
+  if (!data) {
+    throw new ApiError(404, 'No se encontró la obligación para ese cliente.', 'TAX_OBLIGATION_NOT_FOUND')
+  }
+  response.status(200).json({ data })
+}
+
+export const postArcaDueDateSuggestion: RequestHandler = async (request, response) => {
+  const { clientId, obligationId } = parseInput(clientObligationParamsSchema, request.params)
+  const input = parseInput(createTaxDueDateSuggestionBodySchema, request.body)
+  const data = await recordArcaDueDateSuggestion(
+    clientId,
+    obligationId,
+    input,
+    { type: 'admin', adminUserId: getAdminUserId(request) },
+  )
+  response.status(201).json(taxDueDateSuggestionItemResponseSchema.parse({ data }))
+}
+
+export const postTestFixtureTaxDueDateSuggestion: RequestHandler = async (request, response) => {
+  const { clientId, obligationId } = parseInput(clientObligationParamsSchema, request.params)
+  const input = parseInput(createTaxDueDateSuggestionFixtureSchema, request.body)
+  const data = await recordTestFixtureDueDateSuggestion(
+    clientId,
+    obligationId,
+    input,
+    { type: 'admin', adminUserId: getAdminUserId(request) },
+  )
+  response.status(201).json(taxDueDateSuggestionItemResponseSchema.parse({ data }))
 }
 
 export const postConfirmTaxDueDateSuggestion: RequestHandler = async (request, response) => {

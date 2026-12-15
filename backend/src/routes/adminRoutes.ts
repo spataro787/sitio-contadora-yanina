@@ -16,11 +16,14 @@ import {
   getTaxDueDateSuggestionEvents,
   getTaxDueDateSuggestions,
   getTaxObligationPeriodHistory,
+  patchClientArcaObligationMapping,
   patchTaxObligationPeriod,
   postConfirmTaxDueDateSuggestion,
   postClientTaxObligations,
   postRejectTaxDueDateSuggestion,
   postTaxObligationPeriod,
+  postArcaDueDateSuggestion,
+  postTestFixtureTaxDueDateSuggestion,
 } from '../controllers/adminTaxObligationsController.js'
 import {
   createAdminService,
@@ -61,6 +64,9 @@ adminRouter.patch('/clients/:id', asyncHandler(patchClient))
 adminRouter.get('/clients/:id/tax-obligations', asyncHandler(getClientTaxObligations))
 adminRouter.post('/clients/:id/tax-obligations', asyncHandler(postClientTaxObligations))
 adminRouter.post('/clients/:clientId/tax-obligations/:obligationId/periods', asyncHandler(postTaxObligationPeriod))
+adminRouter.patch('/clients/:clientId/tax-obligations/:obligationId/arca-mapping', asyncHandler(patchClientArcaObligationMapping))
+adminRouter.post('/clients/:clientId/tax-obligations/:obligationId/arca-suggestions', asyncHandler(postArcaDueDateSuggestion))
+adminRouter.post('/clients/:clientId/tax-obligations/:obligationId/arca-suggestions/test-fixtures', asyncHandler(postTestFixtureTaxDueDateSuggestion))
 adminRouter.patch('/clients/:clientId/tax-obligations/periods/:periodId', asyncHandler(patchTaxObligationPeriod))
 adminRouter.get('/clients/:clientId/tax-obligations/periods/:periodId/history', asyncHandler(getTaxObligationPeriodHistory))
 adminRouter.get('/tax-due-date-suggestions', asyncHandler(getTaxDueDateSuggestions))

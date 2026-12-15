@@ -4,10 +4,12 @@ import {
   confirmTaxDueDateSuggestionBodySchema,
   createClientTaxObligationsSchema,
   createTaxDueDateSuggestionBodySchema,
+  createTaxDueDateSuggestionFixtureSchema,
   createTaxObligationPeriodSchema,
   listTaxDueDateSuggestionsQuerySchema,
   rejectTaxDueDateSuggestionBodySchema,
   taxDueDateSuggestionResponseSchema,
+  updateArcaObligationMappingSchema,
 } from '../../src/schemas/adminTaxObligationSchemas.js'
 
 describe('client validation', () => {
@@ -62,24 +64,46 @@ describe('ARCA due-date suggestion validation', () => {
     fiscalYear: 2026,
     fiscalMonth: 3,
     suggestedDueDate: '2026-04-15',
+    sourceUrl: 'https://www.arca.gob.ar/vencimientos/iva/',
+    consultedAt: new Date(Date.now() - 60_000).toISOString(),
+    sourceRecordKey: 'iva-2026-03-cuit-6',
+    sourceTaxIdentifier: 'IVA_GENERAL',
+    sourceTaxName: 'Impuesto al Valor Agregado',
+    sourceDescription: 'Declaración jurada mensual de IVA',
+    cuitEnding: 6,
+    sourceData: {
+      originalText: 'Impuesto al Valor Agregado · período 2026-03 · vence 2026-04-15 · CUIT 6',
+      queriedTax: 'Impuesto al Valor Agregado',
+      period: '2026-03',
+      dueDate: '2026-04-15',
+      cuitEnding: 6,
+    },
   }
 
-  it('accepts monthly and annual suggestions and supplies trusted-source defaults', () => {
-    expect(createTaxDueDateSuggestionBodySchema.parse(monthlySuggestion)).toMatchObject({
-      ...monthlySuggestion,
-      sourceUrl: 'https://www.arca.gob.ar/vencimientos/',
-      sourceRecordKey: null,
-      sourceData: {},
-    })
-
+  it('accepts monthly and annual source records when the copied source values agree', () => {
+    expect(createTaxDueDateSuggestionBodySchema.parse(monthlySuggestion)).toMatchObject(monthlySuggestion)
     expect(createTaxDueDateSuggestionBodySchema.safeParse({
       frequency: 'annual',
       fiscalYear: 2026,
       suggestedDueDate: '2026-06-30',
+      sourceUrl: 'https://seti.afip.gob.ar/agenda/',
+      consultedAt: new Date(Date.now() - 60_000).toISOString(),
+      sourceRecordKey: 'ganancias-2026',
+      sourceTaxIdentifier: 'GANANCIAS',
+      sourceTaxName: 'Ganancias',
+      sourceDescription: 'Declaración anual',
+      cuitEnding: null,
+      sourceData: {
+        originalText: 'Ganancias 2026 vence 2026-06-30',
+        queriedTax: 'Ganancias',
+        period: '2026',
+        dueDate: '2026-06-30',
+        cuitEnding: null,
+      },
     }).success).toBe(true)
   })
 
-  it('rejects invalid fiscal periods, dates, source URLs, and client-controlled metadata', () => {
+  it('rejects invalid URLs and mismatched source fields', () => {
     const invalidSuggestions = [
       { ...monthlySuggestion, fiscalYear: 1899 },
       { ...monthlySuggestion, fiscalYear: 2201 },
@@ -91,16 +115,49 @@ describe('ARCA due-date suggestion validation', () => {
       { ...monthlySuggestion, sourceUrl: 'http://www.arca.gob.ar/vencimientos/' },
       { ...monthlySuggestion, sourceUrl: 'https://arca.gob.ar.attacker.example/' },
       { ...monthlySuggestion, sourceUrl: 'https://user@www.arca.gob.ar/vencimientos/' },
-      { ...monthlySuggestion, source: 'other' },
-      { ...monthlySuggestion, status: 'confirmed' },
-      { ...monthlySuggestion, reviewed_by: '4f7f6a58-739a-4a2c-8de6-1605fa8bfeba' },
-      { ...monthlySuggestion, reviewed_at: '2026-04-01T10:00:00Z' },
-      { ...monthlySuggestion, confirmed_period_id: '9c46bfde-9f4b-4bb5-b13a-6c8c8f4c2522' },
+      { ...monthlySuggestion, sourceData: { ...monthlySuggestion.sourceData, period: '2026-02' } },
+      { ...monthlySuggestion, sourceData: { ...monthlySuggestion.sourceData, dueDate: '2026-04-16' } },
+      { ...monthlySuggestion, sourceData: { ...monthlySuggestion.sourceData, queriedTax: 'Ganancias' } },
+      { ...monthlySuggestion, sourceData: { ...monthlySuggestion.sourceData, cuitEnding: 5 } },
+      { ...monthlySuggestion, consultedAt: new Date(Date.now() + 60_000).toISOString() },
     ]
 
     for (const input of invalidSuggestions) {
       expect(createTaxDueDateSuggestionBodySchema.safeParse(input).success).toBe(false)
     }
+  })
+
+  it('keeps test fixtures separate and requires valid period shapes', () => {
+    expect(createTaxDueDateSuggestionFixtureSchema.parse({
+      frequency: 'monthly',
+      fiscalYear: 2026,
+      fiscalMonth: 4,
+      suggestedDueDate: '2026-05-15',
+      fixtureLabel: 'Aceptación web Agustin',
+    })).toMatchObject({ fixtureLabel: 'Aceptación web Agustin' })
+    expect(createTaxDueDateSuggestionFixtureSchema.safeParse({
+      frequency: 'monthly',
+      fiscalYear: 2026,
+      suggestedDueDate: '2026-05-15',
+      fixtureLabel: 'Prueba',
+    }).success).toBe(false)
+  })
+
+  it('only accepts official-domain references for obligation mappings', () => {
+    expect(updateArcaObligationMappingSchema.safeParse({
+      taxIdentifier: 'IVA_GENERAL',
+      taxName: 'Impuesto al Valor Agregado',
+      regime: null,
+      sourceUrl: 'https://www.arca.gob.ar/iva/',
+      requiresCuitEnding: true,
+    }).success).toBe(true)
+    expect(updateArcaObligationMappingSchema.safeParse({
+      taxIdentifier: 'IVA_GENERAL',
+      taxName: 'Impuesto al Valor Agregado',
+      regime: null,
+      sourceUrl: 'https://arca.gob.ar.evil.example/',
+      requiresCuitEnding: true,
+    }).success).toBe(false)
   })
 
   it('validates listing filters and requires a fiscal year when filtering by month', () => {
@@ -117,6 +174,9 @@ describe('ARCA due-date suggestion validation', () => {
     })
     expect(listTaxDueDateSuggestionsQuerySchema.safeParse({ fiscalMonth: '3' }).success).toBe(false)
     expect(listTaxDueDateSuggestionsQuerySchema.safeParse({ status: 'unknown' }).success).toBe(false)
+    expect(listTaxDueDateSuggestionsQuerySchema.parse({
+      includeTestFixtures: 'true',
+    }).includeTestFixtures).toBe(true)
   })
 
   it('keeps confirm payload empty and limits rejection notes', () => {
@@ -148,6 +208,10 @@ describe('ARCA due-date suggestion validation', () => {
       source: 'arca_official',
       sourceUrl: 'https://www.arca.gob.ar/vencimientos/',
       sourceRecordKey: null,
+      sourceTaxIdentifier: null,
+      sourceTaxName: null,
+      sourceDescription: null,
+      cuitEnding: null,
       sourceData: {},
       consultedAt: '2026-04-01T10:00:00.000Z',
       status: 'pending',
@@ -161,7 +225,13 @@ describe('ARCA due-date suggestion validation', () => {
     expect(taxDueDateSuggestionResponseSchema.safeParse(response).success).toBe(true)
     expect(taxDueDateSuggestionResponseSchema.safeParse({
       ...response,
-      source: 'untrusted',
+      source: 'test_fixture',
+      sourceUrl: 'https://example.test/fixtures/example',
+    }).success).toBe(true)
+    expect(taxDueDateSuggestionResponseSchema.safeParse({
+      ...response,
+      source: 'test_fixture',
+      sourceUrl: 'https://www.arca.gob.ar/vencimientos/',
     }).success).toBe(false)
   })
 })

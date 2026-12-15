@@ -38,11 +38,14 @@ const eventLabels: Record<AdminTaxDueDateSuggestionEvent['eventType'], string> =
   confirmed: 'Sugerencia confirmada',
   rejected: 'Sugerencia rechazada',
   superseded: 'Sugerencia reemplazada',
+  reopened: 'Sugerencia reactivada',
+  source_updated: 'Fuente y consulta actualizadas',
 }
 
 export function AdminTaxDueDateSuggestions() {
   const { expireSession } = useAuth()
   const [filter, setFilter] = useState<SuggestionFilter>('pending')
+  const [includeTestFixtures, setIncludeTestFixtures] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [suggestions, setSuggestions] = useState<AdminTaxDueDateSuggestion[]>([])
   const [selectedId, setSelectedId] = useState('')
@@ -73,7 +76,7 @@ export function AdminTaxDueDateSuggestions() {
     setConflictMessage('')
 
     getTaxDueDateSuggestions(
-      filter === 'all' ? {} : { status: filter },
+      filter === 'all' ? { includeTestFixtures } : { status: filter, includeTestFixtures },
       expireSession,
     )
       .then((result) => {
@@ -90,7 +93,7 @@ export function AdminTaxDueDateSuggestions() {
       })
 
     return () => { active = false }
-  }, [expireSession, filter, refreshKey])
+  }, [expireSession, filter, includeTestFixtures, refreshKey])
 
   useEffect(() => {
     if (!selectedId) return
@@ -215,6 +218,14 @@ export function AdminTaxDueDateSuggestions() {
           <option value="superseded">Reemplazadas</option>
           <option value="all">Todos los estados</option>
         </select>
+        <label className="admin-arca-fixture-filter">
+          <input
+            type="checkbox"
+            checked={includeTestFixtures}
+            onChange={(event) => setIncludeTestFixtures(event.target.checked)}
+          />
+          Incluir fixtures PRUEBA — NO OFICIAL
+        </label>
       </section>
 
       {listError && (
@@ -267,7 +278,12 @@ export function AdminTaxDueDateSuggestions() {
                         {suggestion.frequency === 'monthly' ? 'Mensual' : 'Anual'} · {formatFiscalPeriod(suggestion)}
                       </small>
                       <small>Vence {formatDate(suggestion.suggestedDueDate)}</small>
-                      <small>ARCA oficial · Consultada {formatDateTime(suggestion.consultedAt)}</small>
+                      <small>
+                        {suggestion.source === 'test_fixture'
+                          ? 'PRUEBA — NO OFICIAL'
+                          : 'ARCA oficial'}
+                        {' · Consultada '}{formatDateTime(suggestion.consultedAt)}
+                      </small>
                     </span>
                     <span className={`admin-arca-status status-${suggestion.status}`}>
                       {statusLabels[suggestion.status]}
@@ -331,6 +347,11 @@ export function AdminTaxDueDateSuggestions() {
               <strong>{selected.obligationName}</strong> · {selected.clientName}<br />
               Período {formatFiscalPeriod(selected)} · Fecha sugerida {formatDate(selected.suggestedDueDate)}
             </p>
+            {selected.source === 'test_fixture' && (
+              <p className="admin-arca-fixture-warning">
+                PRUEBA — NO OFICIAL. Esta acción sólo valida el flujo de revisión en la base de revisión.
+              </p>
+            )}
             {reviewAction === 'confirm' ? (
               <p className="admin-arca-protection-note">
                 La fecha sólo se aplicará si el período no tiene una fecha manual diferente.
@@ -415,7 +436,26 @@ function SuggestionDetail({
         <div><dt>Frecuencia</dt><dd>{suggestion.frequency === 'monthly' ? 'Mensual' : 'Anual'}</dd></div>
         <div><dt>Período fiscal</dt><dd>{formatFiscalPeriod(suggestion)}</dd></div>
         <div><dt>Fecha sugerida</dt><dd>{formatDate(suggestion.suggestedDueDate)}</dd></div>
-        <div><dt>Fuente</dt><dd>ARCA oficial</dd></div>
+        <div>
+          <dt>Fuente</dt>
+          <dd>
+            {suggestion.source === 'test_fixture'
+              ? 'PRUEBA — NO OFICIAL'
+              : 'Registro manual de fuente oficial ARCA'}
+          </dd>
+        </div>
+        {suggestion.sourceTaxIdentifier && (
+          <div><dt>Identificador de impuesto</dt><dd>{suggestion.sourceTaxIdentifier}</dd></div>
+        )}
+        {suggestion.sourceTaxName && (
+          <div><dt>Impuesto consultado</dt><dd>{suggestion.sourceTaxName}</dd></div>
+        )}
+        {suggestion.sourceDescription && (
+          <div><dt>Obligación del cliente</dt><dd>{suggestion.sourceDescription}</dd></div>
+        )}
+        {suggestion.cuitEnding !== null && (
+          <div><dt>Terminación CUIT consultada</dt><dd>{suggestion.cuitEnding}</dd></div>
+        )}
         <div>
           <dt>URL de origen</dt>
           <dd><a href={suggestion.sourceUrl} target="_blank" rel="noreferrer">Consultar fuente <ExternalLink size={13} /></a></dd>
@@ -423,6 +463,23 @@ function SuggestionDetail({
         <div><dt>Consultada</dt><dd>{formatDateTime(suggestion.consultedAt)}</dd></div>
         {suggestion.sourceRecordKey && (
           <div><dt>Clave de origen</dt><dd>{suggestion.sourceRecordKey}</dd></div>
+        )}
+        {typeof suggestion.sourceData.fixtureLabel === 'string' && (
+          <div><dt>Etiqueta de prueba</dt><dd>{suggestion.sourceData.fixtureLabel}</dd></div>
+        )}
+        {typeof suggestion.sourceData.originalText === 'string' && (
+          <div className="admin-arca-field-wide">
+            <dt>Texto original consultado</dt>
+            <dd><pre className="admin-arca-source-text">{suggestion.sourceData.originalText}</pre></dd>
+          </div>
+        )}
+        {suggestion.source === 'test_fixture' && (
+          <div className="admin-arca-field-wide">
+            <dt>Advertencia</dt>
+            <dd className="admin-arca-fixture-warning">
+              No oficial: esta sugerencia es un fixture de prueba y no corresponde a una publicación de ARCA.
+            </dd>
+          </div>
         )}
         {suggestion.reviewedAt && (
           <div><dt>Revisada</dt><dd>{formatDateTime(suggestion.reviewedAt)}</dd></div>

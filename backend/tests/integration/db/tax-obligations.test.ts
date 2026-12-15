@@ -2,11 +2,13 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { app } from '../../../src/app.js'
-import { recordArcaDueDateSuggestion } from '../../../src/services/adminTaxObligationsService.js'
+import { env } from '../../../src/config/env.js'
+import { recordTestFixtureDueDateSuggestion } from '../../../src/services/adminTaxObligationsService.js'
 import { testPool } from './testDatabase.js'
 import { allowedTestOrigin, seedTestAdmin, testAdmin, testAdminCookie } from './helpers.js'
 
 const clientInput = { name: 'KANQUI SAS', cuit: '30-71825342-6' }
+env.ARCA_TEST_FIXTURES_ENABLED = true
 
 const initialObligations = [
   { name: 'DDJJ SICOSS', frequency: 'monthly' },
@@ -38,14 +40,12 @@ async function createMonthlyArcaSuggestion(
   obligationId: string,
   suggestedDueDate: string,
 ) {
-  return recordArcaDueDateSuggestion(clientId, obligationId, {
+  return recordTestFixtureDueDateSuggestion(clientId, obligationId, {
     frequency: 'monthly',
     fiscalYear: 2026,
     fiscalMonth: 3,
     suggestedDueDate,
-    sourceUrl: 'https://www.arca.gob.ar/vencimientos/',
-    sourceRecordKey: 'arca-iva-2026-03',
-    sourceData: { fecha: suggestedDueDate },
+    fixtureLabel: 'PostgreSQL integration fixture',
   }, { type: 'system' })
 }
 
@@ -160,7 +160,7 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
     expect((await testPool.query('SELECT id FROM tax_obligation_periods')).rowCount).toBe(1)
   })
 
-  it('records internal ARCA suggestions idempotently and supersedes corrected pending dates', async () => {
+  it('keeps test fixtures separate and reopens the current date after an official correction', async () => {
     await seedTestAdmin()
     const createdClient = await createKanqui()
     const clientId = createdClient.body.data.id as string
@@ -172,7 +172,7 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
     const repeated = await createMonthlyArcaSuggestion(clientId, obligationId, '2026-04-15')
     expect(repeated.id).toBe(first.id)
     expect(first).toMatchObject({
-      source: 'arca_official',
+      source: 'test_fixture',
       status: 'pending',
       fiscalYear: 2026,
       fiscalMonth: 3,
@@ -184,7 +184,7 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
        WHERE suggestion_id = $1`,
       [first.id],
     )
-    expect(firstEvents.rows).toHaveLength(1)
+    expect(firstEvents.rows).toHaveLength(2)
     expect(firstEvents.rows[0]).toMatchObject({
       event_type: 'created',
       actor_type: 'system',
@@ -192,10 +192,13 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
       previous_status: null,
       new_status: 'pending',
       metadata: {
-        sourceUrl: 'https://www.arca.gob.ar/vencimientos/',
-        sourceRecordKey: 'arca-iva-2026-03',
+        sourceUrl: expect.stringMatching(/^https:\/\/example\.test\/fixtures\/arca-suggestion\//),
+        sourceRecordKey: expect.stringMatching(/^fixture:/),
       },
     })
+    expect(firstEvents.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ event_type: 'source_updated' }),
+    ]))
 
     const correction = await createMonthlyArcaSuggestion(clientId, obligationId, '2026-04-16')
     const stored = await testPool.query(
@@ -217,7 +220,7 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
        ORDER BY occurred_at, id`,
       [clientId],
     )
-    expect(events.rows).toHaveLength(3)
+    expect(events.rows).toHaveLength(4)
     expect(events.rows).toEqual(expect.arrayContaining([
       expect.objectContaining({
         suggestion_id: first.id,
@@ -234,6 +237,41 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
         previous_status: null,
         new_status: 'pending',
         related_suggestion_id: null,
+      }),
+    ]))
+
+    const restored = await createMonthlyArcaSuggestion(clientId, obligationId, '2026-04-15')
+    expect(restored.id).toBe(first.id)
+    const restoredStates = await testPool.query(
+      `SELECT status, suggested_due_date::text AS suggested_due_date
+       FROM tax_due_date_suggestions
+       WHERE client_id = $1
+       ORDER BY suggested_due_date`,
+      [clientId],
+    )
+    expect(restoredStates.rows).toEqual([
+      { status: 'pending', suggested_due_date: '2026-04-15' },
+      { status: 'superseded', suggested_due_date: '2026-04-16' },
+    ])
+    const restoredEvents = await testPool.query(
+      `SELECT event_type, previous_status, new_status, related_suggestion_id
+       FROM tax_due_date_suggestion_events
+       WHERE client_id = $1`,
+      [clientId],
+    )
+    expect(restoredEvents.rows).toHaveLength(6)
+    expect(restoredEvents.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        event_type: 'reopened',
+        previous_status: 'superseded',
+        new_status: 'pending',
+        related_suggestion_id: null,
+      }),
+      expect.objectContaining({
+        event_type: 'superseded',
+        previous_status: 'pending',
+        new_status: 'superseded',
+        related_suggestion_id: first.id,
       }),
     ]))
     expect((await testPool.query('SELECT id FROM tax_obligation_periods')).rowCount).toBe(0)
@@ -308,7 +346,7 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
         period: '2026-03',
         dueDate: '2026-04-15',
         status: 'pending',
-        source: 'arca_official',
+        source: 'test_fixture',
         suggestionId: suggestion.id,
       },
       changed_by: testAdmin.id,
@@ -340,11 +378,14 @@ describe('PostgreSQL: clientes y obligaciones fiscales', () => {
       'get',
       '/api/admin/calendar/events?from=2026-04-01T00%3A00%3A00Z&to=2026-05-01T00%3A00%3A00Z',
     )
-    expect(calendar.body.data).toContainEqual(expect.objectContaining({
+    expect(calendar.body.data).not.toContainEqual(expect.objectContaining({
       id: `tax-due-${confirmed.body.data.confirmedPeriodId}`,
-      readOnly: true,
       source: 'tax_obligation',
     }))
+    expect((await testPool.query(
+      'SELECT is_test_fixture FROM tax_obligation_periods WHERE id = $1',
+      [confirmed.body.data.confirmedPeriodId],
+    )).rows[0]?.is_test_fixture).toBe(true)
 
     const duplicateConfirmation = await adminRequest('post', `/api/admin/tax-due-date-suggestions/${suggestion.id}/confirm`)
       .send({})

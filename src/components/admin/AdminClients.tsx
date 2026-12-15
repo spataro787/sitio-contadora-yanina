@@ -14,12 +14,15 @@ import { useAuth } from '../../auth/AuthContext'
 import {
   ApiClientError,
   createAdminClient,
+  createOfficialTaxDueDateSuggestion,
   createClientTaxObligations,
+  createTestFixtureTaxDueDateSuggestion,
   createTaxObligationPeriod,
   getTaxObligationPeriodHistory,
   getAdminClients,
   getClientTaxObligations,
   updateTaxObligationPeriod,
+  updateArcaObligationMapping,
   updateAdminClient,
   type AdminClient,
   type AdminTaxObligation,
@@ -387,6 +390,7 @@ export function AdminClients() {
                       <TaxObligationCard
                         key={obligation.id}
                         clientId={selectedClient.id}
+                        clientName={selectedClient.name}
                         obligation={obligation}
                         expireSession={expireSession}
                         onPeriodSaved={applyPeriod}
@@ -405,18 +409,178 @@ export function AdminClients() {
 
 function TaxObligationCard({
   clientId,
+  clientName,
   obligation,
   expireSession,
   onPeriodSaved,
 }: {
   clientId: string
+  clientName: string
   obligation: AdminTaxObligation
   expireSession: () => void
   onPeriodSaved: (period: AdminTaxObligationPeriod) => void
 }) {
   const [showNewPeriod, setShowNewPeriod] = useState(false)
+  const [showArcaMapping, setShowArcaMapping] = useState(false)
+  const [showOfficialEntry, setShowOfficialEntry] = useState(false)
+  const [showFixtureForm, setShowFixtureForm] = useState(false)
+  const [savingMapping, setSavingMapping] = useState(false)
+  const [savingFixture, setSavingFixture] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [hasArcaMapping, setHasArcaMapping] = useState(Boolean(obligation.arcaTaxIdentifier))
+  const [officialDraft, setOfficialDraft] = useState({
+    period: '',
+    suggestedDueDate: '',
+    sourceUrl: '',
+    consultedAt: '',
+    sourceRecordKey: '',
+    cuitEnding: '',
+    sourceDescription: '',
+    originalText: '',
+  })
+  const [mappingDraft, setMappingDraft] = useState({
+    taxIdentifier: obligation.arcaTaxIdentifier ?? '',
+    taxName: obligation.arcaTaxName ?? '',
+    regime: obligation.arcaRegime ?? '',
+    sourceUrl: obligation.arcaSourceUrl ?? '',
+    requiresCuitEnding: obligation.arcaRequiresCuitEnding ?? false,
+  })
+  const [fixtureDraft, setFixtureDraft] = useState({
+    period: '',
+    suggestedDueDate: '',
+    fixtureLabel: '',
+  })
+
+  async function saveArcaMapping(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (savingMapping) return
+    setSavingMapping(true)
+    setError('')
+    setNotice('')
+    try {
+      await updateArcaObligationMapping(clientId, obligation.id, {
+        taxIdentifier: mappingDraft.taxIdentifier.trim(),
+        taxName: mappingDraft.taxName.trim(),
+        regime: mappingDraft.regime.trim() || null,
+        sourceUrl: mappingDraft.sourceUrl.trim(),
+        requiresCuitEnding: mappingDraft.requiresCuitEnding,
+      }, expireSession)
+      setHasArcaMapping(true)
+      setShowArcaMapping(false)
+      setNotice('La correspondencia ARCA se guardó para esta obligación de este cliente.')
+    } catch (requestError) {
+      setError(errorMessage(requestError, 'No se pudo guardar la correspondencia ARCA.'))
+    } finally {
+      setSavingMapping(false)
+    }
+  }
+
+  async function saveFixture(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (savingFixture) return
+    const match = obligation.frequency === 'monthly'
+      ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(fixtureDraft.period)
+      : /^(\d{4})$/.exec(fixtureDraft.period)
+    if (!match || !fixtureDraft.suggestedDueDate || !fixtureDraft.fixtureLabel.trim()) {
+      setError('Completá un período válido, una fecha de prueba y una etiqueta.')
+      return
+    }
+    setSavingFixture(true)
+    setError('')
+    setNotice('')
+    try {
+      await createTestFixtureTaxDueDateSuggestion(clientId, obligation.id, {
+        frequency: obligation.frequency,
+        fiscalYear: Number(match[1]),
+        fiscalMonth: obligation.frequency === 'monthly' ? Number(match[2]) : null,
+        suggestedDueDate: fixtureDraft.suggestedDueDate,
+        fixtureLabel: fixtureDraft.fixtureLabel.trim(),
+      }, expireSession)
+      setShowFixtureForm(false)
+      setFixtureDraft({ period: '', suggestedDueDate: '', fixtureLabel: '' })
+      setNotice('Fixture creado como PRUEBA — NO OFICIAL. No representa una fecha publicada por ARCA.')
+    } catch (requestError) {
+      setError(errorMessage(requestError, 'No se pudo crear el fixture de prueba.'))
+    } finally {
+      setSavingFixture(false)
+    }
+  }
+
+  async function saveOfficialSuggestion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (savingFixture) return
+    const match = obligation.frequency === 'monthly'
+      ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(officialDraft.period)
+      : /^(\d{4})$/.exec(officialDraft.period)
+    if (!match || !hasArcaMapping || !mappingDraft.taxIdentifier.trim() || !mappingDraft.taxName.trim()) {
+      setError('La obligación requiere una clasificación ARCA y un período válido.')
+      return
+    }
+    if (
+      !officialDraft.consultedAt ||
+      Number.isNaN(new Date(officialDraft.consultedAt).getTime())
+    ) {
+      setError('Ingresá la fecha y hora real en que consultaste la fuente.')
+      return
+    }
+    const cuitEnding = mappingDraft.requiresCuitEnding
+      ? Number(officialDraft.cuitEnding)
+      : null
+    if (
+      mappingDraft.requiresCuitEnding &&
+      (!officialDraft.cuitEnding.trim() ||
+        cuitEnding === null ||
+        !Number.isInteger(cuitEnding) ||
+        cuitEnding < 0 ||
+        cuitEnding > 9)
+    ) {
+      setError('Ingresá la terminación de CUIT que corresponde a la consulta.')
+      return
+    }
+    setSavingFixture(true)
+    setError('')
+    setNotice('')
+    try {
+      await createOfficialTaxDueDateSuggestion(clientId, obligation.id, {
+        frequency: obligation.frequency,
+        fiscalYear: Number(match[1]),
+        fiscalMonth: obligation.frequency === 'monthly' ? Number(match[2]) : null,
+        suggestedDueDate: officialDraft.suggestedDueDate,
+        sourceUrl: officialDraft.sourceUrl.trim(),
+        consultedAt: new Date(officialDraft.consultedAt).toISOString(),
+        sourceRecordKey: officialDraft.sourceRecordKey.trim(),
+        sourceTaxIdentifier: mappingDraft.taxIdentifier.trim(),
+        sourceTaxName: mappingDraft.taxName.trim(),
+        sourceDescription: officialDraft.sourceDescription.trim(),
+        sourceData: {
+          originalText: officialDraft.originalText.trim(),
+          queriedTax: mappingDraft.taxName.trim(),
+          period: officialDraft.period,
+          dueDate: officialDraft.suggestedDueDate,
+          cuitEnding,
+        },
+        cuitEnding,
+      }, expireSession)
+      setShowOfficialEntry(false)
+      setOfficialDraft({
+        period: '',
+        suggestedDueDate: '',
+        sourceUrl: '',
+        consultedAt: '',
+        sourceRecordKey: '',
+        cuitEnding: '',
+        sourceDescription: '',
+        originalText: '',
+      })
+      setNotice('Sugerencia oficial registrada para revisión. La fuente y los datos consultados quedaron asociados.')
+    } catch (requestError) {
+      setError(errorMessage(requestError, 'No se pudo registrar la consulta oficial.'))
+    } finally {
+      setSavingFixture(false)
+    }
+  }
 
   async function savePeriod(input: PeriodInput) {
     if (saving) return
@@ -436,10 +600,113 @@ function TaxObligationCard({
   return (
     <article className="admin-tax-obligation-card">
       <header className="admin-tax-obligation-card-heading">
-        <div><h3>{obligation.name}</h3><span>{obligation.frequency === 'monthly' ? 'Mensual' : 'Anual'}{obligation.fiscalYearEndMonth ? ` · cierre ${monthName(obligation.fiscalYearEndMonth)}` : ''}</span></div>
-        <button type="button" className="admin-secondary-button" onClick={() => { setShowNewPeriod((open) => !open); setError('') }}><Plus size={14} /> Nuevo período</button>
+        <div>
+          <h3>{obligation.name}</h3>
+          <span>
+            {obligation.frequency === 'monthly' ? 'Mensual' : 'Anual'}
+            {obligation.fiscalYearEndMonth ? ` · cierre ${monthName(obligation.fiscalYearEndMonth)}` : ''}
+            {' · '}{hasArcaMapping ? `ARCA: ${mappingDraft.taxName}` : 'Sin correspondencia ARCA'}
+          </span>
+        </div>
+        <div className="admin-tax-obligation-card-actions">
+          <button type="button" className="admin-secondary-button" onClick={() => { setShowArcaMapping((open) => !open); setError('') }}>
+            {hasArcaMapping ? 'Editar correspondencia ARCA' : 'Clasificar para ARCA'}
+          </button>
+          <button type="button" className="admin-secondary-button" disabled={!hasArcaMapping} onClick={() => { setShowOfficialEntry((open) => !open); setError('') }}>
+            Registrar consulta oficial
+          </button>
+          <button type="button" className="admin-secondary-button" onClick={() => { setShowFixtureForm((open) => !open); setError('') }}>
+            Fixture PRUEBA — NO OFICIAL
+          </button>
+          <button type="button" className="admin-secondary-button" onClick={() => { setShowNewPeriod((open) => !open); setError('') }}><Plus size={14} /> Nuevo período</button>
+        </div>
       </header>
       {error && <p className="admin-request-error" role="alert"><AlertCircle size={15} />{error}</p>}
+      {notice && <p className="admin-inline-notice" role="status"><Check size={15} />{notice} <a href="/admin/arca-suggestions">Abrir Sugerencias ARCA</a></p>}
+      {showArcaMapping && (
+        <form className="admin-tax-period-form" onSubmit={(event) => void saveArcaMapping(event)}>
+          <p className="admin-tax-helper admin-tax-observations">
+            Completá esto sólo después de verificar la correspondencia con una fuente oficial. No se infiere el impuesto por el nombre de la obligación.
+          </p>
+          <label className="admin-tax-field">Identificador del impuesto <span>*</span>
+            <input required maxLength={150} value={mappingDraft.taxIdentifier} onChange={(event) => setMappingDraft((current) => ({ ...current, taxIdentifier: event.target.value }))} disabled={savingMapping} />
+          </label>
+          <label className="admin-tax-field">Nombre oficial del impuesto <span>*</span>
+            <input required maxLength={180} value={mappingDraft.taxName} onChange={(event) => setMappingDraft((current) => ({ ...current, taxName: event.target.value }))} disabled={savingMapping} />
+          </label>
+          <label className="admin-tax-field">Régimen (opcional)
+            <input maxLength={180} value={mappingDraft.regime} onChange={(event) => setMappingDraft((current) => ({ ...current, regime: event.target.value }))} disabled={savingMapping} />
+          </label>
+          <label className="admin-tax-field admin-tax-observations">URL oficial de referencia <span>*</span>
+            <input type="url" required maxLength={2048} value={mappingDraft.sourceUrl} onChange={(event) => setMappingDraft((current) => ({ ...current, sourceUrl: event.target.value }))} placeholder="https://www.arca.gob.ar/..." disabled={savingMapping} />
+          </label>
+          <label className="admin-tax-checkbox admin-tax-observations">
+            <input type="checkbox" checked={mappingDraft.requiresCuitEnding} onChange={(event) => setMappingDraft((current) => ({ ...current, requiresCuitEnding: event.target.checked }))} disabled={savingMapping} />
+            El vencimiento depende de la terminación del CUIT
+          </label>
+          <div className="admin-tax-period-form-actions">
+            <button type="button" className="admin-secondary-button" onClick={() => setShowArcaMapping(false)} disabled={savingMapping}>Cancelar</button>
+            <button type="submit" className="admin-create-service-button" disabled={savingMapping}>{savingMapping ? 'Guardando...' : 'Guardar correspondencia'}</button>
+          </div>
+        </form>
+      )}
+      {showOfficialEntry && (
+        <form className="admin-tax-period-form" onSubmit={(event) => void saveOfficialSuggestion(event)}>
+          <p className="admin-tax-helper admin-tax-observations">
+            Carga manual supervisada: copiá los datos que verificaste en una página oficial. No se realiza ninguna consulta automática.
+          </p>
+          <label className="admin-tax-field">Período fiscal <span>*</span>
+            <input required pattern={obligation.frequency === 'monthly' ? '(19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)-(0[1-9]|1[0-2])' : '(19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)'} placeholder={obligation.frequency === 'monthly' ? 'AAAA-MM' : 'AAAA'} value={officialDraft.period} onChange={(event) => setOfficialDraft((current) => ({ ...current, period: event.target.value }))} disabled={savingFixture} />
+          </label>
+          <label className="admin-tax-field">Fecha de vencimiento <span>*</span>
+            <input required type="date" value={officialDraft.suggestedDueDate} onChange={(event) => setOfficialDraft((current) => ({ ...current, suggestedDueDate: event.target.value }))} disabled={savingFixture} />
+          </label>
+          <label className="admin-tax-field">URL específica oficial <span>*</span>
+            <input required type="url" maxLength={2048} value={officialDraft.sourceUrl} onChange={(event) => setOfficialDraft((current) => ({ ...current, sourceUrl: event.target.value }))} placeholder="https://www.arca.gob.ar/..." disabled={savingFixture} />
+          </label>
+          <label className="admin-tax-field">Fecha y hora real de consulta <span>*</span>
+            <input required type="datetime-local" value={officialDraft.consultedAt} onChange={(event) => setOfficialDraft((current) => ({ ...current, consultedAt: event.target.value }))} disabled={savingFixture} />
+          </label>
+          <label className="admin-tax-field">Identificador de fila o referencia <span>*</span>
+            <input required maxLength={500} value={officialDraft.sourceRecordKey} onChange={(event) => setOfficialDraft((current) => ({ ...current, sourceRecordKey: event.target.value }))} disabled={savingFixture} />
+          </label>
+          <label className="admin-tax-field admin-tax-observations">Descripción de obligación según la fuente <span>*</span>
+            <input required maxLength={1000} value={officialDraft.sourceDescription} onChange={(event) => setOfficialDraft((current) => ({ ...current, sourceDescription: event.target.value }))} disabled={savingFixture} />
+          </label>
+          {mappingDraft.requiresCuitEnding && (
+            <label className="admin-tax-field">Terminación CUIT consultada <span>*</span>
+              <input required type="number" min={0} max={9} step={1} value={officialDraft.cuitEnding} onChange={(event) => setOfficialDraft((current) => ({ ...current, cuitEnding: event.target.value }))} disabled={savingFixture} />
+            </label>
+          )}
+          <label className="admin-tax-field admin-tax-observations">Texto original consultado <span>*</span>
+            <textarea required maxLength={4000} rows={4} value={officialDraft.originalText} onChange={(event) => setOfficialDraft((current) => ({ ...current, originalText: event.target.value }))} disabled={savingFixture} />
+          </label>
+          <div className="admin-tax-period-form-actions">
+            <button type="button" className="admin-secondary-button" onClick={() => setShowOfficialEntry(false)} disabled={savingFixture}>Cancelar</button>
+            <button type="submit" className="admin-create-service-button" disabled={savingFixture}>{savingFixture ? 'Guardando...' : 'Registrar para revisión'}</button>
+          </div>
+        </form>
+      )}
+      {showFixtureForm && (
+        <form className="admin-tax-period-form" onSubmit={(event) => void saveFixture(event)}>
+          <p className="admin-arca-fixture-warning admin-tax-observations">
+            PRUEBA — NO OFICIAL. La fecha ingresada es sólo un fixture y no constituye una fecha publicada por ARCA.
+          </p>
+          <label className="admin-tax-field">Etiqueta del fixture <span>*</span>
+            <input required maxLength={120} value={fixtureDraft.fixtureLabel} onChange={(event) => setFixtureDraft((current) => ({ ...current, fixtureLabel: event.target.value }))} placeholder={`Prueba de ${clientName}`} disabled={savingFixture} />
+          </label>
+          <label className="admin-tax-field">Período de prueba <span>*</span>
+            <input required pattern={obligation.frequency === 'monthly' ? '(19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)-(0[1-9]|1[0-2])' : '(19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)'} placeholder={obligation.frequency === 'monthly' ? 'AAAA-MM' : 'AAAA'} value={fixtureDraft.period} onChange={(event) => setFixtureDraft((current) => ({ ...current, period: event.target.value }))} disabled={savingFixture} />
+          </label>
+          <label className="admin-tax-field">Fecha de prueba <span>*</span>
+            <input required type="date" value={fixtureDraft.suggestedDueDate} onChange={(event) => setFixtureDraft((current) => ({ ...current, suggestedDueDate: event.target.value }))} disabled={savingFixture} />
+          </label>
+          <div className="admin-tax-period-form-actions">
+            <button type="button" className="admin-secondary-button" onClick={() => setShowFixtureForm(false)} disabled={savingFixture}>Cancelar</button>
+            <button type="submit" className="admin-create-service-button" disabled={savingFixture}>{savingFixture ? 'Guardando...' : 'Crear fixture de prueba'}</button>
+          </div>
+        </form>
+      )}
       {showNewPeriod && <PeriodForm frequency={obligation.frequency} saving={saving} onCancel={() => setShowNewPeriod(false)} onSubmit={(input) => void savePeriod(input)} />}
       {obligation.periods.length === 0 ? (
         <p className="admin-tax-no-periods">Sin períodos cargados. Las fechas y presentaciones permanecen vacías hasta que se informen.</p>
@@ -594,7 +861,11 @@ function TaxPeriodRow({
   return (
     <div className="admin-tax-period-row">
       <div className="admin-tax-period-summary">
-        <div className="admin-tax-period-main"><strong>{period.period}</strong><span className={`admin-tax-status status-${period.status}`}>{periodStatusLabel(period.status)}</span></div>
+        <div className="admin-tax-period-main">
+          <strong>{period.period}</strong>
+          {period.isTestFixture && <span className="admin-arca-fixture-warning">PRUEBA — NO OFICIAL</span>}
+          <span className={`admin-tax-status status-${period.status}`}>{periodStatusLabel(period.status)}</span>
+        </div>
         <div className="admin-tax-period-dates">
           <span>Vence: {period.dueDate ? formatDate(period.dueDate) : 'Sin informar'}</span>
           <span>Presentación: {period.presentedOn ? formatDate(period.presentedOn) : 'Sin informar'}</span>

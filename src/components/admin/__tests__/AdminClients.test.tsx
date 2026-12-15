@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   updateAdminClient: vi.fn(),
   getClientTaxObligations: vi.fn(),
   createClientTaxObligations: vi.fn(),
+  createTestFixtureTaxDueDateSuggestion: vi.fn(),
+  updateArcaObligationMapping: vi.fn(),
+  createOfficialTaxDueDateSuggestion: vi.fn(),
   createTaxObligationPeriod: vi.fn(),
   updateTaxObligationPeriod: vi.fn(),
   getTaxObligationPeriodHistory: vi.fn(),
@@ -25,6 +28,9 @@ vi.mock('../../../services/apiClient', async (importOriginal) => {
     updateAdminClient: mocks.updateAdminClient,
     getClientTaxObligations: mocks.getClientTaxObligations,
     createClientTaxObligations: mocks.createClientTaxObligations,
+    createTestFixtureTaxDueDateSuggestion: mocks.createTestFixtureTaxDueDateSuggestion,
+    updateArcaObligationMapping: mocks.updateArcaObligationMapping,
+    createOfficialTaxDueDateSuggestion: mocks.createOfficialTaxDueDateSuggestion,
     createTaxObligationPeriod: mocks.createTaxObligationPeriod,
     updateTaxObligationPeriod: mocks.updateTaxObligationPeriod,
     getTaxObligationPeriodHistory: mocks.getTaxObligationPeriodHistory,
@@ -69,6 +75,9 @@ describe('AdminClients', () => {
     mocks.updateAdminClient.mockResolvedValue(client)
     mocks.getClientTaxObligations.mockResolvedValue([])
     mocks.createClientTaxObligations.mockResolvedValue([])
+    mocks.createTestFixtureTaxDueDateSuggestion.mockResolvedValue({})
+    mocks.updateArcaObligationMapping.mockResolvedValue({})
+    mocks.createOfficialTaxDueDateSuggestion.mockResolvedValue({})
     mocks.createTaxObligationPeriod.mockResolvedValue(createdPeriod)
     mocks.updateTaxObligationPeriod.mockResolvedValue(createdPeriod)
     mocks.getTaxObligationPeriodHistory.mockResolvedValue([])
@@ -151,5 +160,49 @@ describe('AdminClients', () => {
         observations: '',
       }, expect.any(Function))
     })
+
+  })
+
+  it('creates a visibly non-official fixture for a specific client obligation', async () => {
+    const user = userEvent.setup()
+    const obligation = {
+      id: '6b16cc28-0677-4aa3-96e4-4a83020ce6b8',
+      clientId: client.id,
+      name: 'Prueba de integración Agenda',
+      frequency: 'monthly' as const,
+      fiscalYearEndMonth: null,
+      arcaTaxIdentifier: null,
+      arcaTaxName: null,
+      arcaRegime: null,
+      arcaSourceUrl: null,
+      arcaRequiresCuitEnding: null,
+      arcaMappedBy: null,
+      arcaMappedAt: null,
+      createdAt: '2026-01-01T10:00:00.000Z',
+      updatedAt: '2026-01-01T10:00:00.000Z',
+      periods: [],
+    }
+    mocks.getClientTaxObligations.mockResolvedValue([obligation])
+    render(<MemoryRouter><AdminClients /></MemoryRouter>)
+
+    await user.click(await screen.findByRole('button', { name: /Fixture PRUEBA — NO OFICIAL/ }))
+    await user.type(screen.getByLabelText(/Etiqueta del fixture/), 'Aceptación web Agustin período A')
+    await user.type(screen.getByLabelText(/Período de prueba/), '2026-03')
+    fireEvent.change(screen.getByLabelText(/Fecha de prueba/), { target: { value: '2026-04-15' } })
+    await user.click(screen.getByRole('button', { name: 'Crear fixture de prueba' }))
+
+    expect(mocks.createTestFixtureTaxDueDateSuggestion).toHaveBeenCalledWith(
+      client.id,
+      obligation.id,
+      {
+        frequency: 'monthly',
+        fiscalYear: 2026,
+        fiscalMonth: 3,
+        suggestedDueDate: '2026-04-15',
+        fixtureLabel: 'Aceptación web Agustin período A',
+      },
+      expect.any(Function),
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent(/PRUEBA — NO OFICIAL/)
   })
 })

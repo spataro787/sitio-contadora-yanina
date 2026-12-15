@@ -43,6 +43,10 @@ const suggestion = {
   source: 'arca_official' as const,
   sourceUrl: 'https://www.arca.gob.ar/vencimientos/',
   sourceRecordKey: 'iva-2026-10',
+  sourceTaxIdentifier: 'IVA_GENERAL',
+  sourceTaxName: 'IVA',
+  sourceDescription: 'Declaración mensual de IVA',
+  cuitEnding: 6,
   sourceData: {},
   consultedAt: '2026-10-01T10:00:00.000Z',
   status: 'pending' as const,
@@ -89,12 +93,12 @@ describe('AdminTaxDueDateSuggestions', () => {
     expect(screen.getByText('Mensual · 2026-10')).toBeInTheDocument()
     expect(screen.getByText(/ARCA oficial · Consultada/)).toBeInTheDocument()
     expect(mocks.getTaxDueDateSuggestions).toHaveBeenCalledWith(
-      { status: 'pending' },
+      { status: 'pending', includeTestFixtures: false },
       expect.any(Function),
     )
 
     await user.click(screen.getByRole('button', { name: 'Ver detalle: IVA, KANQUI SAS' }))
-    expect(await screen.findByText('ARCA oficial')).toBeInTheDocument()
+    expect(await screen.findByText('Registro manual de fuente oficial ARCA')).toBeInTheDocument()
     expect(screen.getByText('Consultada')).toBeInTheDocument()
     expect(await screen.findByText('Sugerencia creada')).toBeInTheDocument()
     expect(mocks.getTaxDueDateSuggestion).toHaveBeenCalledWith(suggestion.id, expect.any(Function))
@@ -103,7 +107,7 @@ describe('AdminTaxDueDateSuggestions', () => {
     await user.selectOptions(screen.getByLabelText('Estado'), 'confirmed')
     await waitFor(() => {
       expect(mocks.getTaxDueDateSuggestions).toHaveBeenLastCalledWith(
-        { status: 'confirmed' },
+        { status: 'confirmed', includeTestFixtures: false },
         expect.any(Function),
       )
     })
@@ -168,6 +172,40 @@ describe('AdminTaxDueDateSuggestions', () => {
     render(<MemoryRouter><AdminTaxDueDateSuggestions /></MemoryRouter>)
 
     expect(await screen.findByText('No hay sugerencias pendientes de revisión.')).toBeInTheDocument()
+  })
+
+  it('only loads fixtures after explicit opt-in and labels them non-official', async () => {
+    const user = userEvent.setup()
+    const fixture = {
+      ...suggestion,
+      source: 'test_fixture' as const,
+      sourceUrl: 'https://example.test/fixtures/arca-suggestion/test',
+      sourceTaxIdentifier: 'TEST_FIXTURE',
+      sourceTaxName: 'PRUEBA — NO OFICIAL',
+      sourceDescription: 'Aceptación web Agustin',
+      cuitEnding: null,
+      sourceData: {
+        fixture: true,
+        fixtureLabel: 'Aceptación web Agustin',
+        warning: 'PRUEBA — NO OFICIAL',
+      },
+    }
+    mocks.getTaxDueDateSuggestions
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([fixture])
+    mocks.getTaxDueDateSuggestion.mockResolvedValue(fixture)
+    render(<MemoryRouter><AdminTaxDueDateSuggestions /></MemoryRouter>)
+
+    await user.click(screen.getByLabelText('Incluir fixtures PRUEBA — NO OFICIAL'))
+    expect(await screen.findByText(/PRUEBA — NO OFICIAL/, { selector: 'small' })).toBeInTheDocument()
+    expect(mocks.getTaxDueDateSuggestions).toHaveBeenLastCalledWith(
+      { status: 'pending', includeTestFixtures: true },
+      expect.any(Function),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Ver detalle: IVA, KANQUI SAS' }))
+    expect((await screen.findAllByText('Aceptación web Agustin')).length).toBeGreaterThan(0)
+    expect(screen.getByText(/no corresponde a una publicación de ARCA/i)).toBeInTheDocument()
   })
 
   it('shows a list error instead of presenting a success-shaped empty state', async () => {

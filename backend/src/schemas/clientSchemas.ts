@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isValidCuit, normalizeCuit } from '../utils/cuit.js'
 
 export const clientIdSchema = z.object({ id: z.string().uuid() })
 
@@ -7,7 +8,7 @@ const optionalContact = (maxLength: number) =>
 
 const cuitSchema = z.string()
   .trim()
-  .transform((value) => value.replace(/[\s-]/g, ''))
+  .transform(normalizeCuit)
   .refine((value) => /^\d{11}$/.test(value) && isValidCuit(value), {
     message: 'Ingresá un CUIT válido.',
   })
@@ -36,14 +37,3 @@ export const updateClientSchema = z.object({
 
 export type CreateClientInput = z.infer<typeof createClientSchema>
 export type UpdateClientInput = z.infer<typeof updateClientSchema>
-
-function isValidCuit(value: string) {
-  const weights = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
-  const sum = [...value.slice(0, 10)].reduce(
-    (total, digit, index) => total + Number(digit) * weights[index]!,
-    0,
-  )
-  const remainder = 11 - (sum % 11)
-  const checkDigit = remainder === 11 ? 0 : remainder === 10 ? 9 : remainder
-  return Number(value[10]) === checkDigit
-}

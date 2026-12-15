@@ -19,6 +19,9 @@ const mocks = vi.hoisted(() => ({
   listTaxDueDateSuggestionEvents: vi.fn(),
   findTaxDueDateSuggestion: vi.fn(),
   createArcaDueDateSuggestion: vi.fn(),
+  createTestFixtureDueDateSuggestion: vi.fn(),
+  updateArcaObligationMapping: vi.fn(),
+  getCurrentDatabaseName: vi.fn(),
   confirmArcaDueDateSuggestion: vi.fn(),
   rejectArcaDueDateSuggestion: vi.fn(),
 }))
@@ -43,6 +46,9 @@ vi.mock('../../../src/repositories/adminTaxObligationsRepository.js', () => ({
   listTaxDueDateSuggestionEvents: mocks.listTaxDueDateSuggestionEvents,
   findTaxDueDateSuggestion: mocks.findTaxDueDateSuggestion,
   createArcaDueDateSuggestion: mocks.createArcaDueDateSuggestion,
+  createTestFixtureDueDateSuggestion: mocks.createTestFixtureDueDateSuggestion,
+  updateArcaObligationMapping: mocks.updateArcaObligationMapping,
+  getCurrentDatabaseName: mocks.getCurrentDatabaseName,
   confirmArcaDueDateSuggestion: mocks.confirmArcaDueDateSuggestion,
   rejectArcaDueDateSuggestion: mocks.rejectArcaDueDateSuggestion,
 }))
@@ -100,6 +106,13 @@ const obligation = {
   name: 'DDJJ IVA',
   frequency: 'monthly',
   fiscalYearEndMonth: null,
+  arcaTaxIdentifier: null,
+  arcaTaxName: null,
+  arcaRegime: null,
+  arcaSourceUrl: null,
+  arcaRequiresCuitEnding: null,
+  arcaMappedBy: null,
+  arcaMappedAt: null,
   createdAt: '2026-01-01T10:00:00.000Z',
   updatedAt: '2026-01-01T10:00:00.000Z',
 }
@@ -114,6 +127,7 @@ const period = {
   presentedOn: null,
   status: 'pending',
   observations: '',
+  isTestFixture: false,
   createdBy: adminId,
   createdAt: '2026-01-01T10:00:00.000Z',
   updatedAt: '2026-01-01T10:00:00.000Z',
@@ -131,6 +145,10 @@ const dueDateSuggestion = {
   source: 'arca_official',
   sourceUrl: 'https://www.arca.gob.ar/vencimientos/',
   sourceRecordKey: 'arca-iva-2026-03',
+  sourceTaxIdentifier: 'IVA_GENERAL',
+  sourceTaxName: 'IVA',
+  sourceDescription: 'Declaración jurada mensual de IVA',
+  cuitEnding: 6,
   sourceData: { fecha: '2026-04-15' },
   consultedAt: '2026-04-01T10:00:00.000Z',
   status: 'pending',
@@ -191,6 +209,19 @@ beforeEach(() => {
   mocks.updateTaxObligationPeriod.mockResolvedValue(period)
   mocks.listTaxObligationPeriodHistory.mockResolvedValue([])
   mocks.listTaxDueDateSuggestions.mockResolvedValue([dueDateSuggestion])
+  mocks.getCurrentDatabaseName.mockResolvedValue('yanina_spataro_review')
+  mocks.createArcaDueDateSuggestion.mockResolvedValue(dueDateSuggestion)
+  mocks.createTestFixtureDueDateSuggestion.mockResolvedValue({
+    ...dueDateSuggestion,
+    source: 'test_fixture',
+    sourceUrl: 'https://example.test/fixtures/arca-suggestion/test',
+    sourceTaxIdentifier: 'TEST_FIXTURE',
+    sourceTaxName: 'PRUEBA — NO OFICIAL',
+    sourceDescription: 'Test fixture',
+    cuitEnding: null,
+    sourceData: { fixture: true },
+  })
+  mocks.updateArcaObligationMapping.mockResolvedValue(obligation)
   mocks.listTaxDueDateSuggestionEvents.mockResolvedValue([dueDateSuggestionEvent])
   mocks.findTaxDueDateSuggestion.mockResolvedValue(dueDateSuggestion)
   mocks.confirmArcaDueDateSuggestion.mockResolvedValue({
@@ -321,17 +352,18 @@ describe('/api/admin/clients and fiscal obligations', () => {
       fiscalYear: 2026,
       fiscalMonth: 3,
       status: 'pending',
-    })
+      includeTestFixtures: false,
+    }, false)
 
     const found = await adminRequest('get', `/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}`)
     expect(found.status).toBe(200)
     expect(found.body.data).toEqual(dueDateSuggestion)
-    expect(mocks.findTaxDueDateSuggestion).toHaveBeenCalledWith(dueDateSuggestion.id)
+    expect(mocks.findTaxDueDateSuggestion).toHaveBeenCalledWith(dueDateSuggestion.id, undefined, false)
 
     const history = await adminRequest('get', `/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}/history`)
     expect(history.status).toBe(200)
     expect(history.body.data).toEqual([dueDateSuggestionEvent])
-    expect(mocks.listTaxDueDateSuggestionEvents).toHaveBeenCalledWith(dueDateSuggestion.id)
+    expect(mocks.listTaxDueDateSuggestionEvents).toHaveBeenCalledWith(dueDateSuggestion.id, false)
   })
 
   it('confirms suggestions using only the authenticated administrator', async () => {
@@ -351,7 +383,7 @@ describe('/api/admin/clients and fiscal obligations', () => {
     expect(mocks.confirmArcaDueDateSuggestion).toHaveBeenCalledWith(dueDateSuggestion.id, adminId)
   })
 
-  it('rejects suggestions with notes and does not expose an HTTP endpoint to create official suggestions', async () => {
+  it('rejects suggestions with notes and supports supervised official registration', async () => {
     const rejected = await adminRequest('post', `/api/admin/tax-due-date-suggestions/${dueDateSuggestion.id}/reject`)
       .send({ reviewNotes: 'Fecha no coincide con documentación.' })
     expect(rejected.status).toBe(200)
@@ -366,9 +398,108 @@ describe('/api/admin/clients and fiscal obligations', () => {
       'Fecha no coincide con documentación.',
     )
 
-    const createAttempt = await adminRequest('post', '/api/admin/tax-due-date-suggestions')
-      .send({ ...dueDateSuggestion, status: 'pending', source: 'arca_official' })
-    expect(createAttempt.status).toBe(404)
+    const consultedAt = new Date(Date.now() - 60_000).toISOString()
+    const created = await adminRequest(
+      'post',
+      `/api/admin/clients/${clientId}/tax-obligations/${obligationId}/arca-suggestions`,
+    ).send({
+      frequency: 'monthly',
+      fiscalYear: 2026,
+      fiscalMonth: 3,
+      suggestedDueDate: '2026-04-15',
+      sourceUrl: 'https://www.arca.gob.ar/vencimientos/iva/',
+      consultedAt,
+      sourceRecordKey: 'iva-2026-03-cuit-6',
+      sourceTaxIdentifier: 'IVA_GENERAL',
+      sourceTaxName: 'IVA',
+      sourceDescription: 'Declaración jurada mensual de IVA',
+      cuitEnding: 6,
+      sourceData: {
+        originalText: 'IVA 2026-03 vence 2026-04-15 CUIT 6',
+        queriedTax: 'IVA',
+        period: '2026-03',
+        dueDate: '2026-04-15',
+        cuitEnding: 6,
+      },
+    })
+    expect(created.status).toBe(201)
+    expect(mocks.createArcaDueDateSuggestion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientId,
+        obligationId,
+        sourceTaxIdentifier: 'IVA_GENERAL',
+      }),
+      { type: 'admin', adminUserId: adminId },
+    )
+  })
+
+  it('updates the obligation-specific mapping through an authenticated admin endpoint', async () => {
+    const response = await adminRequest(
+      'patch',
+      `/api/admin/clients/${clientId}/tax-obligations/${obligationId}/arca-mapping`,
+    ).send({
+      taxIdentifier: 'IVA_GENERAL',
+      taxName: 'IVA',
+      regime: null,
+      sourceUrl: 'https://www.arca.gob.ar/iva/',
+      requiresCuitEnding: true,
+    })
+    expect(response.status).toBe(200)
+    expect(mocks.updateArcaObligationMapping).toHaveBeenCalledWith(
+      clientId,
+      obligationId,
+      expect.objectContaining({ taxIdentifier: 'IVA_GENERAL' }),
+      adminId,
+    )
+  })
+
+  it('rejects fixture registration unless the separate fixture flag is enabled', async () => {
+    if (env.ARCA_TEST_FIXTURES_ENABLED) return
+    const response = await adminRequest(
+      'post',
+      `/api/admin/clients/${clientId}/tax-obligations/${obligationId}/arca-suggestions/test-fixtures`,
+    ).send({
+      frequency: 'monthly',
+      fiscalYear: 2026,
+      fiscalMonth: 3,
+      suggestedDueDate: '2026-04-15',
+      fixtureLabel: 'web acceptance test',
+    })
+    expect(response.status).toBe(403)
+    expect(mocks.createTestFixtureDueDateSuggestion).not.toHaveBeenCalled()
+  })
+
+  it('only registers fixtures on the isolated test database and keeps them visibly non-official', async () => {
+    const previousFlag = env.ARCA_TEST_FIXTURES_ENABLED
+    env.ARCA_TEST_FIXTURES_ENABLED = true
+    mocks.getCurrentDatabaseName.mockResolvedValue('yanina_spataro_test')
+    try {
+      const response = await adminRequest(
+        'post',
+        `/api/admin/clients/${clientId}/tax-obligations/${obligationId}/arca-suggestions/test-fixtures`,
+      ).send({
+        frequency: 'monthly',
+        fiscalYear: 2026,
+        fiscalMonth: 3,
+        suggestedDueDate: '2026-04-15',
+        fixtureLabel: 'Aceptación web Agustin',
+      })
+      expect(response.status).toBe(201)
+      expect(response.body.data).toMatchObject({
+        source: 'test_fixture',
+        sourceTaxName: 'PRUEBA — NO OFICIAL',
+        sourceUrl: expect.stringMatching(/^https:\/\/example\.test\//),
+        sourceData: { fixture: true },
+      })
+      expect(mocks.createTestFixtureDueDateSuggestion).toHaveBeenCalledWith(
+        clientId,
+        obligationId,
+        expect.objectContaining({ fixtureLabel: 'Aceptación web Agustin' }),
+        { type: 'admin', adminUserId: adminId },
+      )
+    } finally {
+      env.ARCA_TEST_FIXTURES_ENABLED = previousFlag
+    }
   })
 
 })
